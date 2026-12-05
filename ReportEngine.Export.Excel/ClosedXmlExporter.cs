@@ -52,17 +52,56 @@ public class ClosedXmlExporter : IExcelExporter
     private XLWorkbook BuildWorkbook(RenderedReport report)
     {
         var wb = new XLWorkbook();
+        AppendSheets(wb, report, docIndex: 0, docCount: 1);
+        return wb;
+    }
 
+    public byte[] ExportBatch(IEnumerable<RenderedReport> renderedReports)
+    {
+        var docs = renderedReports.ToList();
+        if (docs.Count == 0)
+            throw new ArgumentException("ExportBatch requires at least one rendered report.", nameof(renderedReports));
+
+        using var wb = BuildBatchWorkbook(docs);
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    public void ExportBatchToFile(IEnumerable<RenderedReport> renderedReports, string outputPath)
+    {
+        var docs = renderedReports.ToList();
+        if (docs.Count == 0)
+            throw new ArgumentException("ExportBatch requires at least one rendered report.", nameof(renderedReports));
+
+        var dir = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            Directory.CreateDirectory(dir);
+
+        using var wb = BuildBatchWorkbook(docs);
+        wb.SaveAs(outputPath);
+    }
+
+    private XLWorkbook BuildBatchWorkbook(List<RenderedReport> docs)
+    {
+        var wb = new XLWorkbook();
+        for (int d = 0; d < docs.Count; d++)
+            AppendSheets(wb, docs[d], docIndex: d + 1, docCount: docs.Count);
+        return wb;
+    }
+
+    private void AppendSheets(XLWorkbook wb, RenderedReport report, int docIndex, int docCount)
+    {
         for (int pageIdx = 0; pageIdx < report.Pages.Count; pageIdx++)
         {
             var page = report.Pages[pageIdx];
-            var sheetName = report.Pages.Count == 1 ? "Report" : $"Page {pageIdx + 1}";
+            string sheetName = docCount > 1
+                ? (report.Pages.Count == 1 ? $"Doc {docIndex}" : $"Doc {docIndex} Page {pageIdx + 1}")
+                : (report.Pages.Count == 1 ? "Report" : $"Page {pageIdx + 1}");
             var ws = wb.Worksheets.Add(sheetName);
 
             FillSheet(ws, page);
         }
-
-        return wb;
     }
 
     private void FillSheet(IXLWorksheet ws, RenderedPage page)

@@ -30,20 +30,7 @@ public class RenderController : ControllerBase
             var renderer = new ReportRenderer(_resolver);
             var rendered = await renderer.RenderAsync(template, dataSources);
 
-            // 4. 转换为前端格式
-            var response = new RenderResponse
-            {
-                Success = true,
-                Pages = rendered.Pages.Select((page, idx) => new Models.PageInfo
-                {
-                    PageNumber = idx + 1,
-                    Width = rendered.PageWidth,
-                    Height = rendered.PageHeight,
-                    Elements = page.Elements.Select(ConvertElement).ToList()
-                }).ToList()
-            };
-
-            return Ok(response);
+            return Ok(ToResponse(rendered));
         }
         catch (Exception ex)
         {
@@ -53,6 +40,50 @@ public class RenderController : ControllerBase
                 Error = ex.Message
             });
         }
+    }
+
+    /// <summary>
+    /// 批量预览（mail-merge）：同一模板渲染多份数据，每份一个文档（页码各自从 1 开始）
+    /// </summary>
+    [HttpPost("preview-batch")]
+    public async Task<ActionResult<BatchRenderResponse>> PreviewBatch([FromBody] BatchRenderRequest request)
+    {
+        try
+        {
+            var template = _parser.Parse(request.TemplateJson);
+            var renderer = new ReportRenderer(_resolver);
+
+            var response = new BatchRenderResponse { Success = true };
+            foreach (var payload in request.BatchData)
+            {
+                var rendered = await renderer.RenderAsync(template, ConvertData(payload));
+                response.Documents.Add(ToResponse(rendered));
+            }
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return Ok(new BatchRenderResponse
+            {
+                Success = false,
+                Error = ex.Message
+            });
+        }
+    }
+
+    private RenderResponse ToResponse(RenderedReport rendered)
+    {
+        return new RenderResponse
+        {
+            Success = true,
+            Pages = rendered.Pages.Select((page, idx) => new Models.PageInfo
+            {
+                PageNumber = idx + 1,
+                Width = rendered.PageWidth,
+                Height = rendered.PageHeight,
+                Elements = page.Elements.Select(ConvertElement).ToList()
+            }).ToList()
+        };
     }
 
     private Dictionary<string, List<Dictionary<string, object>>> ConvertData(

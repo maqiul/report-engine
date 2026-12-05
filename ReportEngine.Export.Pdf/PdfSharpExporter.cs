@@ -39,13 +39,60 @@ namespace ReportEngine.Export.Pdf
             }
         }
 
+        /// <summary>
+        /// 批量导出：多个文档（RenderBatchAsync 结果）顺序拼成一份 PDF。
+        /// 每页内容仍带各自文档的页码（系统变量在渲染期已按文档计算）。
+        /// </summary>
+        public byte[] ExportBatch(IEnumerable<RenderedReport> renderedReports)
+        {
+            using (var doc = BuildBatchDocument(renderedReports))
+            using (var ms = new MemoryStream())
+            {
+                doc.Save(ms, false);
+                return ms.ToArray();
+            }
+        }
+
+        public void ExportBatchToFile(IEnumerable<RenderedReport> renderedReports, string outputPath)
+        {
+            var dir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+
+            using (var doc = BuildBatchDocument(renderedReports))
+            {
+                doc.Save(outputPath);
+            }
+        }
+
         // ============================== 核心绘制 ==============================
 
         private static PdfDocument BuildDocument(RenderedReport renderedReport)
         {
             var doc = new PdfDocument();
             doc.Info.Title = "Report";
+            AppendPages(doc, renderedReport);
+            return doc;
+        }
 
+        private static PdfDocument BuildBatchDocument(IEnumerable<RenderedReport> renderedReports)
+        {
+            var doc = new PdfDocument();
+            doc.Info.Title = "Report";
+
+            bool any = false;
+            foreach (var report in renderedReports)
+            {
+                any = true;
+                AppendPages(doc, report);
+            }
+            if (!any)
+                throw new ArgumentException("ExportBatch requires at least one rendered report.", nameof(renderedReports));
+            return doc;
+        }
+
+        private static void AppendPages(PdfDocument doc, RenderedReport renderedReport)
+        {
             foreach (var page in renderedReport.Pages)
             {
                 var pdfPage = doc.AddPage();
@@ -60,8 +107,6 @@ namespace ReportEngine.Export.Pdf
                     }
                 }
             }
-
-            return doc;
         }
 
         private static void DrawElement(XGraphics gfx, RenderedElement el)

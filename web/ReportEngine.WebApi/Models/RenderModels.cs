@@ -17,6 +17,33 @@ public class RenderRequest
 }
 
 /// <summary>
+/// 批量渲染请求（mail-merge）：同一模板 + 多份完整数据
+/// </summary>
+public class BatchRenderRequest
+{
+    /// <summary>
+    /// 模板 JSON 字符串
+    /// </summary>
+    public string TemplateJson { get; set; } = "";
+
+    /// <summary>
+    /// 批量数据：每个元素是一份完整数据源集合
+    /// </summary>
+    public List<Dictionary<string, List<Dictionary<string, object?>>>> BatchData { get; set; } = new();
+}
+
+/// <summary>
+/// 批量渲染响应：每份数据一个 RenderResponse
+/// </summary>
+public class BatchRenderResponse
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public List<RenderResponse> Documents { get; set; } = new();
+    public int TotalDocuments => Documents.Count;
+}
+
+/// <summary>
 /// 渲染响应（预览用）
 /// </summary>
 public class RenderResponse

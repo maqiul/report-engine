@@ -59,6 +59,22 @@ public class ReportRenderer
     }
 
     /// <summary>
+    /// 批量渲染（mail-merge 语义）：每份数据独立渲染为一个文档，
+    /// 页码各自从 1 开始（第 X 页 / 共 Y 页按各自文档计算）。
+    /// </summary>
+    public async Task<List<RenderedReport>> RenderBatchAsync(
+        ReportTemplate template,
+        IEnumerable<Dictionary<string, List<Dictionary<string, object>>>> batchData)
+    {
+        var docs = new List<RenderedReport>();
+        foreach (var dataSources in batchData)
+        {
+            docs.Add(await RenderAsync(template, dataSources));
+        }
+        return docs;
+    }
+
+    /// <summary>
     /// 多联打印渲染：
     /// Page.Width/Height = 整张纸尺寸
     /// 等分为 Rows×Columns 份，每份 = cellW×cellH
