@@ -120,6 +120,12 @@ public class RenderController : ControllerBase
                 info.Text = barcode.Value;
                 break;
 
+            case RenderedHtmlElement html:
+                info.Type = "html";
+                info.Html = html.Html;
+                info.Text = html.Text; // 规范 v1 提取的纯文本兜底
+                break;
+
             case RenderedTableElement table:
                 info.Type = "table";
                 // 表格比较复杂，先简化处理

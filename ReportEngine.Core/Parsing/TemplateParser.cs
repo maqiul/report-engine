@@ -135,6 +135,7 @@ public class ReportElementConverter : JsonConverter
             "barcode"   => new BarcodeElement(),
             "table"     => new TableElement(),
             "crosstab"  => new CrossTabElement(),
+            "html"      => new HtmlElement(),
             _ => throw new TemplateParseException("Unknown element type: '" + typeProp + "'")
         };
 
@@ -159,6 +160,7 @@ public class ReportElementConverter : JsonConverter
             BarcodeElement   => "barcode",
             TableElement     => "table",
             CrossTabElement  => "crosstab",
+            HtmlElement      => "html",
             _ => throw new TemplateParseException("Unknown element type: " + value.GetType().Name)
         };
 

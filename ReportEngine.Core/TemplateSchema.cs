@@ -372,6 +372,15 @@ public class CrossTabMeasure
 }
 
 /// <summary>
+/// 自定义 HTML 元素 — Html 为原始 HTML 片段，支持 {{expr}} 占位符（与 TextElement 同一表达式引擎）。
+/// 前端按净化后的 HTML 渲染；PDF/Excel/Java 端按 HtmlTextExtractor 规范提取纯文本兜底显示。
+/// </summary>
+public class HtmlElement : ReportElement
+{
+    public string Html { get; set; } = "";
+}
+
+/// <summary>
 /// 多栏打印配置 — 用于标签/条码批量打印
 /// 附加在 Band 上的配置，不是独立元素
 /// </summary>

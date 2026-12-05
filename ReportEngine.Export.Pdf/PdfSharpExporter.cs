@@ -114,6 +114,14 @@ namespace ReportEngine.Export.Pdf
                 case RenderedBarcodeElement bc:
                     DrawBarcode(gfx, bc, rect);
                     break;
+                case RenderedHtmlElement h:
+                    // PDF（PdfSharp）无法渲染任意 HTML → 画规范 v1 提取的纯文本兜底 —— 已知限制
+                    DrawText(gfx, new RenderedTextElement
+                    {
+                        Id = h.Id, X = h.X, Y = h.Y, Width = h.Width, Height = h.Height,
+                        Text = h.Text, Font = new FontDef(), Alignment = TextAlignment.Left,
+                    }, rect);
+                    break;
                 case RenderedTableElement tbl:
                     DrawTable(gfx, tbl, rect);
                     break;

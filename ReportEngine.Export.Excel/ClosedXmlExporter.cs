@@ -142,6 +142,10 @@ public class ClosedXmlExporter : IExcelExporter
                     // 条码：当前未实现，避免静默丢失，改为在单元格留文本占位
                     DrawBarcodePlaceholder(ws, bc, columnAnchors, rowAnchors);
                     break;
+                case RenderedHtmlElement h:
+                    // HTML：Excel 无法渲染富文本，写入规范 v1 提取的纯文本 —— 已知限制
+                    DrawHtmlPlaceholder(ws, h, columnAnchors, rowAnchors);
+                    break;
             }
         }
 
@@ -255,6 +259,17 @@ public class ClosedXmlExporter : IExcelExporter
         if (col <= 0 || row <= 0) return;
 
         ws.Cell(row, col).Value = $"[{bc.Format}] {bc.Value}";
+    }
+
+    private void DrawHtmlPlaceholder(IXLWorksheet ws, RenderedHtmlElement h, List<double> columnAnchors, List<double> rowAnchors)
+    {
+        int col = FindAnchorIndex(columnAnchors, h.X) + 1;
+        int row = FindAnchorIndex(rowAnchors, h.Y) + 1;
+        if (col <= 0 || row <= 0) return;
+
+        var cell = ws.Cell(row, col);
+        cell.Value = h.Text ?? string.Empty;
+        cell.Style.Alignment.WrapText = true;
     }
 
     private static void ApplyTextStyle(IXLCell cell, RenderedTextElement t)

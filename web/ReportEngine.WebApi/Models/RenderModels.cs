@@ -104,6 +104,11 @@ public class RenderedElementInfo
     public string? Text { get; set; }
 
     /// <summary>
+    /// 原始 HTML（仅 html 类型，表达式已替换）
+    /// </summary>
+    public string? Html { get; set; }
+
+    /// <summary>
     /// 字体信息
     /// </summary>
     public FontInfo? Font { get; set; }

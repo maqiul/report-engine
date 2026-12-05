@@ -31,6 +31,17 @@ public class RenderedImageElement : RenderedElement
     public string Source { get; set; } = "";
 }
 
+/// <summary>
+/// 自定义 HTML 元素的渲染结果。
+/// Html = 表达式替换后的原始 HTML；Text = 按 HtmlTextExtractor 规范 v1 提取的纯文本
+/// （供 PDF/Excel 兜底渲染与三端一致性比对）。
+/// </summary>
+public class RenderedHtmlElement : RenderedElement
+{
+    public string Html { get; set; } = "";
+    public string Text { get; set; } = "";
+}
+
 public class RenderedLineElement : RenderedElement
 {
     public LineDirection Direction { get; set; }

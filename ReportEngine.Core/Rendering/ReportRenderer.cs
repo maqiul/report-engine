@@ -446,6 +446,13 @@ public class ReportRenderer
                     BackgroundColor = bc.BackgroundColor, Border = bc.Border,
                     Value = bc.Value, Format = bc.Format, ForeColor = bc.ForeColor, BackColor = bc.BackColor, ShowText = bc.ShowText,
                 };
+            case RenderedHtmlElement h:
+                return new RenderedHtmlElement
+                {
+                    Id = h.Id, X = h.X + dx, Y = h.Y + dy, Width = h.Width, Height = h.Height, Rotation = h.Rotation,
+                    BackgroundColor = h.BackgroundColor, Border = h.Border,
+                    Html = h.Html, Text = h.Text,
+                };
             case RenderedTableElement tbl:
                 return new RenderedTableElement
                 {
@@ -687,6 +694,7 @@ public class ReportRenderer
             },
             TableElement table => RenderTableElement(table, context),
             CrossTabElement ct => RenderCrossTabElement(ct, context),
+            HtmlElement html => RenderHtmlElement(html, context),
             _ => null
         };
     }
@@ -717,6 +725,21 @@ public class ReportRenderer
             });
         }
         return rendered;
+    }
+
+    private RenderedHtmlElement RenderHtmlElement(HtmlElement html, RenderContext context)
+    {
+        var evaluated = _expressionEngine.Evaluate(html.Html, context);
+        return new RenderedHtmlElement
+        {
+            Id = html.Id, X = html.X, Y = html.Y,
+            Width = html.Width, Height = html.Height,
+            Rotation = html.Rotation,
+            BackgroundColor = html.BackgroundColor,
+            Border = html.Border,
+            Html = evaluated,
+            Text = HtmlTextExtractor.Extract(evaluated),
+        };
     }
 
     private static List<double> EqualSplit(double total, int count)

@@ -37,7 +37,8 @@ public class CrossConsistencyDumpTest
         { "type": "detail", "height": 8, "dataSource": "orders", "elements": [
           { "type": "text", "text": "{{currentRow.id}}",       "x": 0,   "y": 0, "width": 30, "height": 6, "font": { "size": 12 }, "alignment": "left" },
           { "type": "text", "text": "{{currentRow.customer}}", "x": 35,  "y": 0, "width": 70, "height": 6, "font": { "size": 12 }, "alignment": "left" },
-          { "type": "text", "text": "{{currentRow.status}}",   "x": 110, "y": 0, "width": 70, "height": 6, "font": { "size": 12 }, "alignment": "left", "rotation": 15 }
+          { "type": "text", "text": "{{currentRow.status}}",   "x": 110, "y": 0, "width": 70, "height": 6, "font": { "size": 12 }, "alignment": "left", "rotation": 15 },
+          { "type": "html", "html": "<b>No:</b> {{currentRow.id}}", "x": 0, "y": 6, "width": 60, "height": 2, "rotation": 15 }
         ] }
       ]
     }
@@ -82,6 +83,13 @@ public class CrossConsistencyDumpTest
         Assert.Contains("OPEN", texts);
         // 占位符必须被替换（不能有残留 {{currentRow.）
         Assert.DoesNotContain(texts, t => t.Contains("currentRow."));
+        // html 元素：表达式替换 + 规范 v1 提取纯文本
+        var htmls = rendered.Pages
+            .SelectMany(p => p.Elements)
+            .OfType<RenderedHtmlElement>()
+            .ToList();
+        Assert.Equal(3, htmls.Count);
+        Assert.Contains(htmls, e => e.Html == "<b>No:</b> SO-001" && e.Text == "No: SO-001");
 
         // ---- 规范化摘要（坐标不含 y：.NET 分页 vs Java 流式纵向不可比）----
         var summary = new
@@ -118,10 +126,13 @@ public class CrossConsistencyDumpTest
             RenderedImageElement => "image",
             RenderedLineElement => "line",
             RenderedShapeElement => "shape",
+            RenderedHtmlElement => "html",
             _ => "other"
         };
 
-        string text = el is RenderedTextElement t ? t.Text : "";
+        string text = el is RenderedTextElement t ? t.Text
+            : el is RenderedHtmlElement h ? h.Text   // 规范 v1 提取的纯文本
+            : "";
         string align = el is RenderedTextElement te ? te.Alignment.ToString().ToLowerInvariant() : "";
         double size = el is RenderedTextElement ts ? ts.Font.Size : 0;
 
