@@ -34,6 +34,10 @@ private Menu BuildMenu()
     file.Items.Add(MakeMenuItem("模板参数(_P)...", null, OnShowTemplateParamsClicked));
     file.Items.Add(MakeMenuItem("加载预览数据(_L)...", null, OnLoadPreviewDataClicked));
     file.Items.Add(new Separator());
+    file.Items.Add(MakeMenuItem("批量预览 mail-merge(_M)...", null, BatchPreview));
+    file.Items.Add(MakeMenuItem("批量导出PDF mail-merge...", null, BatchExportPdf));
+    file.Items.Add(MakeMenuItem("批量导出Excel mail-merge...", null, BatchExportExcel));
+    file.Items.Add(new Separator());
     BuildRecentFilesMenu(file);
     file.Items.Add(new Separator());
     file.Items.Add(MakeMenuItem("退出(_X)", "Alt+F4", Close));

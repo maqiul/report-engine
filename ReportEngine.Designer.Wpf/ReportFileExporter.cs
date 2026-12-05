@@ -129,6 +129,47 @@ internal static class ReportFileExporter
         }
     }
 
+    /// <summary>
+    /// mail-merge 批量导出：多份 payload 各渲染一个文档 → ExportBatchToFile。
+    /// PDF = 多文档顺序拼一份；Excel = 每文档独立 sheet（Doc N）。
+    /// </summary>
+    public static async Task ExportMailMergeAsync(
+        ReportTemplate? template,
+        List<Dictionary<string, List<Dictionary<string, object>>>> payloads,
+        string? currentFilePath,
+        bool excel,
+        Action<string> onSuccess)
+    {
+        if (template == null) return;
+
+        var formatName = excel ? "Excel" : "PDF";
+        var dlg = new SaveFileDialog
+        {
+            Filter = excel ? "Excel 文件 (*.xlsx)|*.xlsx" : "PDF 文件 (*.pdf)|*.pdf",
+            Title = $"批量导出 {formatName} (mail-merge，{payloads.Count} 份数据)",
+            FileName = (currentFilePath != null ? Path.GetFileNameWithoutExtension(currentFilePath) : "报表") + "-batch" + (excel ? ".xlsx" : ".pdf"),
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            var resolver = new FileSystemTemplateResolver(Path.GetDirectoryName(currentFilePath) ?? ".");
+            var renderer = new ReportRenderer(resolver);
+            var docs = await renderer.RenderBatchAsync(template, payloads);
+
+            if (excel) new ClosedXmlExporter().ExportBatchToFile(docs, dlg.FileName);
+            else new PdfSharpExporter().ExportBatchToFile(docs, dlg.FileName);
+
+            onSuccess(dlg.FileName);
+            MessageBox.Show($"批量导出 {formatName} 完成！\n{docs.Count} 个文档 → {dlg.FileName}",
+                "导出成功", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"批量导出 {formatName} 失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private static async Task ExportCoreAsync(
         ReportTemplate? template,
         IReadOnlyDictionary<string, object>? previewData,
