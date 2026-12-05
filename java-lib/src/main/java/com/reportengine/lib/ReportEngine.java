@@ -2,9 +2,13 @@ package com.reportengine.lib;
 
 import com.reportengine.lib.exporter.ExcelExporter;
 import com.reportengine.lib.exporter.PdfExporter;
+import com.reportengine.lib.model.BatchRenderRequest;
+import com.reportengine.lib.model.BatchRenderResponse;
 import com.reportengine.lib.model.RenderRequest;
 import com.reportengine.lib.model.RenderResponse;
 import com.reportengine.lib.renderer.ReportRenderer;
+
+import java.util.List;
 
 /**
  * ReportEngine 门面（统一入口）
@@ -58,5 +62,39 @@ public class ReportEngine {
      */
     public byte[] exportExcel(RenderRequest request) throws Exception {
         return excelExporter.export(request);
+    }
+
+    /**
+     * 批量预览渲染（mail-merge 语义）：同一模板，batchData 每份数据渲染为一个独立文档。
+     * 空 batchData 抛 IllegalArgumentException。
+     *
+     * @since 0.8.0
+     */
+    public BatchRenderResponse renderBatch(BatchRenderRequest request) {
+        BatchRenderResponse response = new BatchRenderResponse();
+        response.setSuccess(true);
+        response.setDocuments(renderer.renderBatch(request.getTemplateJson(), request.getBatchData()));
+        return response;
+    }
+
+    /**
+     * 批量导出 PDF：每份数据独立渲染为一个文档，多个文档顺序拼成一份 PDF。
+     * 空 batchData 抛 IllegalArgumentException。
+     *
+     * @since 0.8.0
+     */
+    public byte[] exportPdfBatch(BatchRenderRequest request) throws Exception {
+        List<RenderResponse> documents = renderer.renderBatch(request.getTemplateJson(), request.getBatchData());
+        return pdfExporter.exportBatch(request.getTemplateJson(), documents);
+    }
+
+    /**
+     * 批量导出 Excel：每份文档独立 sheet（Doc 1 / Doc 2 / ...）合入同一个工作簿。
+     * 空 batchData 抛 IllegalArgumentException。
+     *
+     * @since 0.8.0
+     */
+    public byte[] exportExcelBatch(BatchRenderRequest request) throws Exception {
+        return excelExporter.exportBatch(request.getTemplateJson(), request.getBatchData());
     }
 }

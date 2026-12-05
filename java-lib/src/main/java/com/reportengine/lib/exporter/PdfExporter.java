@@ -12,6 +12,7 @@ import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfPage;
+import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
 import com.itextpdf.layout.Canvas;
@@ -24,8 +25,10 @@ import com.itextpdf.layout.properties.HorizontalAlignment;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import com.reportengine.lib.model.RenderRequest;
+import com.reportengine.lib.model.RenderResponse;
 import com.reportengine.lib.renderer.ReportRenderer;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.*;
 
@@ -46,41 +49,48 @@ public class PdfExporter {
 
     public byte[] export(RenderRequest request) throws Exception {
         JsonNode template = objectMapper.readTree(request.getTemplateJson());
+        return exportRendered(template, new ReportRenderer().render(request));
+    }
+    
+    /**
+     * 批量导出（mail-merge 语义）：多个已渲染文档（{@code ReportRenderer.renderBatch} 结果）
+     * 顺序拼成一份 PDF。每份文档复用现有单份导出逻辑（含各自页脚页码，均从 1 开始），
+     * 互不串数据与页码。Java 端为流式布局，每份文档保持自身结构（各占一页）。
+     *
+     * @param templateJson 模板 JSON（各份共用，决定页面尺寸/页脚元素）
+     * @param documents    每份数据渲染出的 RenderResponse 列表
+     * @throws IllegalArgumentException documents 为 null 或空（对齐 .NET ArgumentException）
+     */
+    public byte[] exportBatch(String templateJson, List<RenderResponse> documents) throws Exception {
+        if (documents == null || documents.isEmpty()) {
+            throw new IllegalArgumentException("ExportBatch requires at least one rendered document.");
+        }
+        JsonNode template = objectMapper.readTree(templateJson);
         
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        PdfDocument merged = new PdfDocument(new PdfWriter(baos));
+        for (RenderResponse response : documents) {
+            byte[] single = exportRendered(template, response);
+            try (PdfDocument source = new PdfDocument(new PdfReader(new ByteArrayInputStream(single)))) {
+                source.copyPagesTo(1, source.getNumberOfPages(), merged);
+            }
+        }
+        merged.close();
+        return baos.toByteArray();
+    }
+    
+    /** 单份渲染结果 → 单份 PDF 字节（原有导出主体，逻辑不变） */
+    private byte[] exportRendered(JsonNode template, RenderResponse response) throws Exception {
         // 收集 pageFooter band 元素（用于页脚渲染）
         pageFooterElements = new ArrayList<>();
-        if (template.has("bands")) {
-            for (JsonNode band : template.get("bands")) {
-                if ("pageFooter".equals(band.get("type").asText()) && band.has("elements")) {
-                    for (JsonNode el : band.get("elements")) {
-                        pageFooterElements.add(el);
-                    }
-                }
-            }
-        }
+        collectPageFooterElements(template);
         
-        // 页面尺寸
-        double pageWidth = 210, pageHeight = 297;
-        double marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0;
-        if (template.has("page")) {
-            JsonNode page = template.get("page");
-            if (page.has("width")) pageWidth = page.get("width").asDouble();
-            if (page.has("height")) pageHeight = page.get("height").asDouble();
-            if (page.has("margin")) {
-                JsonNode margin = page.get("margin");
-                if (margin.has("top")) marginTop = margin.get("top").asDouble();
-                if (margin.has("bottom")) marginBottom = margin.get("bottom").asDouble();
-                if (margin.has("left")) marginLeft = margin.get("left").asDouble();
-                if (margin.has("right")) marginRight = margin.get("right").asDouble();
-            }
-        }
+        // 页面尺寸/边距
+        double[] geometry = readPageGeometry(template);
+        double pageWidth = geometry[0], pageHeight = geometry[1];
+        double marginTop = geometry[2], marginRight = geometry[3], marginBottom = geometry[4], marginLeft = geometry[5];
         
-        // 渲染所有元素
-        ReportRenderer renderer = new ReportRenderer();
-        var response = renderer.render(request);
-        var elements = response.getPages().get(0).getElements();
-        int totalPages = response.getTotalPages();
-        this.totalPages = totalPages;
+        this.totalPages = response.getTotalPages();
         
         // 创建 PDF（自定义页面大小）
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -90,10 +100,11 @@ public class PdfExporter {
             (float) mmToPt(pageWidth),
             (float) mmToPt(pageHeight)
         );
-        PdfPage pdfPage = pdf.addNewPage(pageSize);
+        pdf.addNewPage(pageSize);
         
         // 注册页脚事件
-        pdf.addEventHandler(PdfDocumentEvent.END_PAGE, new FooterEventHandler(pageWidth, pageHeight, marginBottom, marginLeft, marginRight));
+        pdf.addEventHandler(PdfDocumentEvent.END_PAGE,
+            new FooterEventHandler(pageWidth, pageHeight, marginBottom, marginLeft, marginRight));
         
         Document document = new Document(pdf, pageSize);
         // 设置边距
@@ -111,12 +122,46 @@ public class PdfExporter {
         );
         
         // 渲染所有元素（除 pageFooter 外）
-        for (var el : elements) {
-            renderElement(document, el, chineseFont);
+        for (var page : response.getPages()) {
+            for (var el : page.getElements()) {
+                renderElement(document, el, chineseFont);
+            }
         }
         
         document.close();
         return baos.toByteArray();
+    }
+    
+    /** 解析模板 page 尺寸与边距，返回 [width, height, marginTop, marginRight, marginBottom, marginLeft] */
+    private double[] readPageGeometry(JsonNode template) {
+        double pageWidth = 210, pageHeight = 297;
+        double marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0;
+        if (template.has("page")) {
+            JsonNode page = template.get("page");
+            if (page.has("width")) pageWidth = page.get("width").asDouble();
+            if (page.has("height")) pageHeight = page.get("height").asDouble();
+            if (page.has("margin")) {
+                JsonNode margin = page.get("margin");
+                if (margin.has("top")) marginTop = margin.get("top").asDouble();
+                if (margin.has("bottom")) marginBottom = margin.get("bottom").asDouble();
+                if (margin.has("left")) marginLeft = margin.get("left").asDouble();
+                if (margin.has("right")) marginRight = margin.get("right").asDouble();
+            }
+        }
+        return new double[]{pageWidth, pageHeight, marginTop, marginRight, marginBottom, marginLeft};
+    }
+    
+    /** 收集 pageFooter band 元素（页脚渲染用） */
+    private void collectPageFooterElements(JsonNode template) {
+        if (template.has("bands")) {
+            for (JsonNode band : template.get("bands")) {
+                if ("pageFooter".equals(band.get("type").asText()) && band.has("elements")) {
+                    for (JsonNode el : band.get("elements")) {
+                        pageFooterElements.add(el);
+                    }
+                }
+            }
+        }
     }
     
     private void renderElement(Document document, com.reportengine.lib.model.RenderResponse.RenderedElementInfo el, PdfFont font) {
@@ -181,7 +226,8 @@ public class PdfExporter {
     }
     
     /**
-     * 页脚事件处理器 - 在每页底部画 pageFooter 元素
+     * 页脚事件处理器 - 在每页底部画 pageFooter 元素。
+     * 批量导出时每份文档单独走本单份导出路径，页码/总页数天然按各自文档计算。
      */
     private class FooterEventHandler implements IEventHandler {
         private final double pageWidth;
@@ -218,7 +264,7 @@ public class PdfExporter {
                     String text = el.has("text") ? el.get("text").asText() : "";
                     String align = el.has("alignment") ? el.get("alignment").asText() : "left";
                     
-                    // 替换页码变量
+                    // 替换页码变量（按各文档自身页码/总页数）
                     text = text.replace("{{page}}", String.valueOf(pageNum));
                     text = text.replace("{{totalPages}}", String.valueOf(totalPages));
                     

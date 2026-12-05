@@ -106,6 +106,28 @@ public class ReportRenderer {
     }
     
     /**
+     * 批量渲染（mail-merge 语义）：同一模板，每份数据独立渲染为一个文档，
+     * 页码/页眉页脚按各自文档计算，互不串数据。
+     * 内部循环复用现有单份 {@link #render(RenderRequest)}，不复制渲染逻辑。
+     *
+     * @param templateJson 模板 JSON（各份共用）
+     * @param batchData    批量数据，每个元素是一份完整数据源集合
+     * @return 每份数据对应的渲染结果
+     * @throws IllegalArgumentException batchData 为 null 或空（对齐 .NET ArgumentException）
+     */
+    public List<RenderResponse> renderBatch(String templateJson,
+                                            List<Map<String, List<Map<String, Object>>>> batchData) {
+        if (batchData == null || batchData.isEmpty()) {
+            throw new IllegalArgumentException("batchData must contain at least one payload.");
+        }
+        List<RenderResponse> documents = new ArrayList<>();
+        for (Map<String, List<Map<String, Object>>> data : batchData) {
+            documents.add(render(new RenderRequest(templateJson, data)));
+        }
+        return documents;
+    }
+
+    /**
      * 渲染单个元素
      */
     private RenderedElementInfo renderElement(JsonNode element, Map<String, Object> rowData, 

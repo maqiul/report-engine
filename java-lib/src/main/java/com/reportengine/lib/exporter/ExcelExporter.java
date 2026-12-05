@@ -35,11 +35,49 @@ public class ExcelExporter {
 
     public byte[] export(RenderRequest request) throws Exception {
         JsonNode template = objectMapper.readTree(request.getTemplateJson());
-        Map<String, List<Map<String, Object>>> data = request.getData();
         
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         XSSFWorkbook workbook = new XSSFWorkbook();
-        XSSFSheet sheet = workbook.createSheet("Report");
+        writeSheet(workbook, "Report", template, request.getData());
+        
+        // 打印设置
+        applyPrintSettings(workbook, template);
+        
+        workbook.write(baos);
+        workbook.close();
+        return baos.toByteArray();
+    }
+    
+    /**
+     * 批量导出（mail-merge）：每份数据独立排成一个 sheet（"Doc N"），合入同一个 xlsx 工作簿。
+     * 文档间数据互不串；对齐 .NET ClosedXmlExporter.ExportBatch 的 sheet 组语义。
+     *
+     * @throws IllegalArgumentException batchData 为 null 或空（对齐 .NET ArgumentException）
+     */
+    public byte[] exportBatch(String templateJson, List<Map<String, List<Map<String, Object>>>> batchData) throws Exception {
+        if (batchData == null || batchData.isEmpty()) {
+            throw new IllegalArgumentException("ExportBatch requires at least one report.");
+        }
+        JsonNode template = objectMapper.readTree(templateJson);
+        
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        XSSFWorkbook workbook = new XSSFWorkbook();
+        for (int i = 0; i < batchData.size(); i++) {
+            writeSheet(workbook, "Doc " + (i + 1), template, batchData.get(i));
+        }
+        
+        // 打印设置（对每个 sheet 生效）
+        applyPrintSettings(workbook, template);
+        
+        workbook.write(baos);
+        workbook.close();
+        return baos.toByteArray();
+    }
+    
+    /** 把一份文档（模板 + 数据源）按布局写入独立 sheet（单份/批量共用） */
+    private void writeSheet(XSSFWorkbook workbook, String sheetName, JsonNode template,
+                            Map<String, List<Map<String, Object>>> data) {
+        XSSFSheet sheet = workbook.createSheet(sheetName);
         
         // 页面设置
         double pageWidth = 210, pageHeight = 297;
@@ -197,13 +235,6 @@ public class ExcelExporter {
                 }
             }
         }
-        
-        // 打印设置
-        applyPrintSettings(workbook, template);
-        
-        workbook.write(baos);
-        workbook.close();
-        return baos.toByteArray();
     }
     
     private int findColumnIndex(List<Double> boundaries, double value) {
