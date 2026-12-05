@@ -77,8 +77,10 @@ export {
 export type { ElementKind, ElementTypeDef } from './editor'
 
 // ===== 纯前端渲染核心（可独立用于一致性校验/服务端渲染）=====
+// renderBatch：批量预览（mail-merge）——同一模板 + 多份完整数据 → 每份一个独立文档
 export {
   renderTemplate,
+  renderBatch,
   toSummary,
   evalExpression,
   evalSummary,
@@ -93,12 +95,15 @@ export type {
   RenderedItem,
   RenderedBand,
   RenderedBox,
+  RenderedDoc,
   RenderTextStyle,
   RenderOptions
 } from './render/renderCore'
 export type {
   RenderRequest,
   RenderResponse,
+  BatchRenderRequest,
+  BatchRenderResponse,
   PageInfo,
   RenderedElementInfo,
   FontInfo,

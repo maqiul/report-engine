@@ -50,7 +50,7 @@
             ></textarea>
           </div>
           <div class="panel-section">
-            <div class="section-title">数据源</div>
+            <div class="section-title">数据源 <span class="muted">顶层数组 = 批量预览</span></div>
             <textarea
               v-model="dataJson"
               class="code-input"
@@ -73,7 +73,8 @@
         <section class="stage">
           <PreviewCanvas
             :template="parsedTemplate"
-            :data="parsedData"
+            :data="parsedSingle"
+            :batches="parsedBatches"
             :scale="scale"
           />
         </section>
@@ -90,7 +91,7 @@
       <template v-else>
         <aside class="panel">
           <div class="panel-section">
-            <div class="section-title">数据源</div>
+            <div class="section-title">数据源 <span class="muted">顶层数组 = 批量预览</span></div>
             <textarea
               v-model="dataJson"
               class="code-input"
@@ -113,7 +114,8 @@
         <section class="stage">
           <PreviewCanvas
             :template="parsedTemplate"
-            :data="parsedData"
+            :data="parsedSingle"
+            :batches="parsedBatches"
             :scale="scale"
           />
         </section>
@@ -129,7 +131,7 @@ import ReportViewer from './components/ReportViewer.vue'
 import Login from './components/Login.vue'
 // 设计器直接用库组件（能力与库保持同步，不再在 web 里维护第二份）
 import { ReportEditor, PreviewCanvas } from '@reportengine/vue'
-import { exportPdf, exportExcel } from './api/report'
+import { exportPdf, exportExcel, exportPdfBatch, exportExcelBatch } from './api/report'
 import { useAuthStore } from './stores/auth'
 
 const auth = useAuthStore()
@@ -193,6 +195,12 @@ const parsedData = computed(() => {
     return {}
   }
 })
+
+// 批量预览（mail-merge）：数据 JSON 顶层是数组 → 每份 payload 渲染为一个独立文档
+const parsedBatches = computed<Record<string, any[]>[] | undefined>(() =>
+  Array.isArray(parsedData.value) ? parsedData.value : undefined)
+const parsedSingle = computed<Record<string, any[]>>(() =>
+  Array.isArray(parsedData.value) ? {} : (parsedData.value || {}))
 
 // 模板对象（预览模式用，只读）
 const parsedTemplate = computed(() => {
@@ -258,16 +266,20 @@ function loadSalesTemplate() {
 
 // ===== 导出 =====
 async function exportAs(type: 'pdf' | 'excel') {
-  const req = {
-    templateJson: templateJson.value,
-    data: parsedData.value
-  }
+  // 顶层数组 = 批量（mail-merge）：走 /export/{pdf|excel}/batch，服务端拼成单个文件
+  const isBatch = Array.isArray(parsedData.value)
   try {
-    const blob = type === 'pdf' ? await exportPdf(req) : await exportExcel(req)
+    const blob = isBatch
+      ? await (type === 'pdf'
+          ? exportPdfBatch({ templateJson: templateJson.value, batchData: parsedData.value })
+          : exportExcelBatch({ templateJson: templateJson.value, batchData: parsedData.value }))
+      : await (type === 'pdf'
+          ? exportPdf({ templateJson: templateJson.value, data: parsedData.value })
+          : exportExcel({ templateJson: templateJson.value, data: parsedData.value }))
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `report.${type === 'pdf' ? 'pdf' : 'xlsx'}`
+    a.download = `${isBatch ? 'report-batch' : 'report'}.${type === 'pdf' ? 'pdf' : 'xlsx'}`
     a.click()
     URL.revokeObjectURL(url)
   } catch (e: any) {

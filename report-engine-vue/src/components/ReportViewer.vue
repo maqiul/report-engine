@@ -2,16 +2,20 @@
   <div class="viewer">
     <div class="toolbar">
       <div class="toolbar-left">
-        <button class="btn" @click="handlePrint" :disabled="!report || loading">打印</button>
-        <button class="btn" @click="handleExportPdf" :disabled="!report || loading">PDF</button>
-        <button class="btn" @click="handleExportExcel" :disabled="!report || loading">Excel</button>
+        <button class="btn" @click="handlePrint" :disabled="!hasResult || loading">打印</button>
+        <button class="btn" @click="handleExportPdf" :disabled="!hasResult || loading">PDF</button>
+        <button class="btn" @click="handleExportExcel" :disabled="!hasResult || loading">Excel</button>
       </div>
       <div class="toolbar-center">
-        <button class="btn-icon" @click="prevPage" :disabled="currentPage <= 0" title="上一页">‹</button>
-        <span class="page-info" v-if="report">
-          {{ currentPage + 1 }} / {{ report.totalPages }}
-        </span>
-        <button class="btn-icon" @click="nextPage" :disabled="currentPage >= (report?.totalPages ?? 1) - 1" title="下一页">›</button>
+        <!-- 批量模式：所有文档顺序铺开，无翻页语义 -->
+        <span class="page-info" v-if="isBatch">{{ documents.length }} 个文档</span>
+        <template v-else>
+          <button class="btn-icon" @click="prevPage" :disabled="currentPage <= 0" title="上一页">‹</button>
+          <span class="page-info" v-if="report">
+            {{ currentPage + 1 }} / {{ report.totalPages }}
+          </span>
+          <button class="btn-icon" @click="nextPage" :disabled="currentPage >= (report?.totalPages ?? 1) - 1" title="下一页">›</button>
+        </template>
       </div>
     </div>
 
@@ -23,51 +27,63 @@
       <span class="state-text">{{ error }}</span>
     </div>
 
-    <div v-if="report && !loading && currentPageData" class="preview">
-      <div
-        class="page"
-        :style="{
-          width: `${currentPageData.width}mm`,
-          height: `${currentPageData.height}mm`,
-          transform: `scale(${scale})`,
-          transformOrigin: 'top left'
-        }"
-      >
+    <div v-if="!loading && displayPages.length" class="preview" :class="{ 'preview-flow': isBatch }">
+      <template v-for="(page, pi) in displayPages" :key="pi">
+        <!-- 批量模式：文档间插入分隔条（每份 payload = 一个独立文档，页码各自独立） -->
         <div
-          v-for="(el, idx) in currentPageData.elements"
-          :key="idx"
-          :class="['element', `element-${el.type}`]"
-          :style="getElementStyle(el)"
+          v-if="isBatch && (pi === 0 || displayPages[pi - 1].docIndex !== page.docIndex)"
+          class="doc-divider"
         >
-          <template v-if="el.type === 'text'">
-            <span :style="getTextStyle(el)">{{ el.text }}</span>
-          </template>
-          <template v-else-if="el.type === 'line'">
-            <div
-              class="line"
-              :style="{
-                borderColor: el.borderColor || '#000',
-                borderWidth: `${el.borderWidth || 1}px`
-              }"
-            ></div>
-          </template>
-          <template v-else-if="el.type === 'shape'">
-            <div
-              class="shape"
-              :style="{ backgroundColor: el.backgroundColor || '#fff' }"
-            ></div>
-          </template>
-          <template v-else-if="el.type === 'barcode'">
-            <div class="barcode">{{ el.text }}</div>
-          </template>
-          <template v-else-if="el.type === 'image'">
-            <img v-if="el.text" :src="el.text" class="image" />
-          </template>
+          <span>文档 {{ page.docIndex + 1 }} / {{ documents.length }}</span>
+          <span v-if="documents[page.docIndex]?.error" class="doc-error">
+            {{ documents[page.docIndex]!.error }}
+          </span>
         </div>
-      </div>
+        <div
+          class="page"
+          :style="{
+            width: `${page.width}mm`,
+            height: `${page.height}mm`,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left'
+          }"
+        >
+          <div
+            v-for="(el, idx) in page.elements"
+            :key="idx"
+            :class="['element', `element-${el.type}`]"
+            :style="getElementStyle(el)"
+          >
+            <template v-if="el.type === 'text'">
+              <span :style="getTextStyle(el)">{{ el.text }}</span>
+            </template>
+            <template v-else-if="el.type === 'line'">
+              <div
+                class="line"
+                :style="{
+                  borderColor: el.borderColor || '#000',
+                  borderWidth: `${el.borderWidth || 1}px`
+                }"
+              ></div>
+            </template>
+            <template v-else-if="el.type === 'shape'">
+              <div
+                class="shape"
+                :style="{ backgroundColor: el.backgroundColor || '#fff' }"
+              ></div>
+            </template>
+            <template v-else-if="el.type === 'barcode'">
+              <div class="barcode">{{ el.text }}</div>
+            </template>
+            <template v-else-if="el.type === 'image'">
+              <img v-if="el.text" :src="el.text" class="image" />
+            </template>
+          </div>
+        </div>
+      </template>
     </div>
 
-    <div v-if="!report && !loading && !error" class="state">
+    <div v-if="!hasResult && !loading && !error" class="state">
       <span class="state-text">暂无数据 — 请在左侧编辑模板和数据</span>
     </div>
   </div>
@@ -83,6 +99,12 @@ const props = defineProps<{
   templateJson: string
   data: Record<string, any[]>
   scale: number
+  /**
+   * 批量预览（mail-merge）：同一模板 + 多份完整数据。
+   * 传入（数组）即改走 /render/preview-batch，顺序铺开渲染 documents；
+   * 不传则完全维持原单份 /render/preview 行为。
+   */
+  batches?: Record<string, any[]>[]
 }>()
 
 // 优先用 inject，没有就用全局 getClient
@@ -90,6 +112,9 @@ const injectedClient = inject<ReportClient | null>('reportClient', null)
 const client = injectedClient ?? getClient()
 
 const report = ref<RenderResponse | null>(null)
+/** 批量模式的渲染结果：每项是一份数据对应的单文档响应 */
+const documents = ref<RenderResponse[]>([])
+const isBatch = computed(() => Array.isArray(props.batches))
 const loading = ref(false)
 const error = ref<string | null>(null)
 const currentPage = ref(0)
@@ -101,9 +126,26 @@ const currentPageData = computed(() => {
   return report.value.pages[currentPage.value]
 })
 
+/** 统一渲染列表：单份 = 当前页；批量 = 全部文档的全部页（带 docIndex 用于分隔条） */
+const displayPages = computed<Array<{ docIndex: number; width: number; height: number; elements: any[] }>>(() => {
+  if (isBatch.value) {
+    const out: Array<{ docIndex: number; width: number; height: number; elements: any[] }> = []
+    documents.value.forEach((doc, di) => {
+      for (const p of doc.pages || []) {
+        out.push({ docIndex: di, width: p.width, height: p.height, elements: p.elements })
+      }
+    })
+    return out
+  }
+  const cur = currentPageData.value
+  return cur ? [{ docIndex: 0, width: cur.width, height: cur.height, elements: cur.elements }] : []
+})
+
+const hasResult = computed(() => (isBatch.value ? documents.value.length > 0 : !!report.value))
+
 // 监听模板和数据变化，自动重新预览
 watch(
-  () => [props.templateJson, props.data],
+  () => [props.templateJson, props.data, props.batches],
   () => {
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = window.setTimeout(() => {
@@ -121,21 +163,44 @@ onMounted(() => {
 async function loadReport() {
   if (!props.templateJson.trim()) {
     report.value = null
+    documents.value = []
+    return
+  }
+  // 空批量不发请求（后端契约：batchData 为空 → 400）
+  if (isBatch.value && !props.batches!.length) {
+    report.value = null
+    documents.value = []
     return
   }
   loading.value = true
   error.value = null
   try {
+    if (isBatch.value) {
+      const res = await client.previewBatchReport({
+        templateJson: props.templateJson,
+        batchData: props.batches!
+      })
+      report.value = null
+      if (!res.success) {
+        error.value = res.error || '批量渲染失败'
+        documents.value = []
+      } else {
+        documents.value = res.documents || []
+      }
+      return
+    }
     report.value = await client.previewReport({
       templateJson: props.templateJson,
       data: props.data
     })
+    documents.value = []
     if (currentPage.value >= (report.value?.totalPages ?? 1)) {
       currentPage.value = 0
     }
   } catch (e: any) {
     error.value = e.message || '加载失败'
     report.value = null
+    documents.value = []
   } finally {
     loading.value = false
   }
@@ -184,7 +249,13 @@ function nextPage() {
 
 // 打印
 function handlePrint() {
-  if (!report.value) return
+  // 单份打全部页；批量把所有文档的页连打（文档间不串数据，各自独立分页）
+  const printPages = isBatch.value
+    ? documents.value.flatMap(d => d.pages || [])
+    : (report.value?.pages || [])
+  if (!printPages.length) return
+  const pageW = printPages[0]?.width || 210
+  const pageH = printPages[0]?.height || 297
 
   // 构造打印 HTML
   let html = `<!DOCTYPE html>
@@ -197,8 +268,8 @@ function handlePrint() {
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #fff; }
   .print-page {
-    width: ${report.value.pages[0]?.width || 210}mm;
-    height: ${report.value.pages[0]?.height || 297}mm;
+    width: ${pageW}mm;
+    height: ${pageH}mm;
     position: relative;
     overflow: hidden;
     page-break-after: always;
@@ -214,7 +285,7 @@ function handlePrint() {
 </head>
 <body>`
 
-  for (const p of report.value.pages) {
+  for (const p of printPages) {
     html += `<div class="print-page">`
     for (const el of p.elements) {
       const style = `left:${el.x}mm;top:${el.y}mm;width:${el.width}mm;height:${el.height}mm;`
@@ -254,27 +325,37 @@ function handlePrint() {
   }
 }
 
-// 导出 PDF
+// 导出 PDF（批量模式走 /export/pdf/batch，后端把多文档顺序拼成一份文件）
 async function handleExportPdf() {
   try {
-    const blob = await client.exportPdf({
-      templateJson: props.templateJson,
-      data: props.data
-    })
-    downloadBlob(blob, 'report.pdf')
+    const blob = isBatch.value
+      ? await client.exportPdfBatch({
+          templateJson: props.templateJson,
+          batchData: props.batches || []
+        })
+      : await client.exportPdf({
+          templateJson: props.templateJson,
+          data: props.data
+        })
+    downloadBlob(blob, isBatch.value ? 'report-batch.pdf' : 'report.pdf')
   } catch (e: any) {
     alert('PDF 导出失败：' + (e.message || '未知错误'))
   }
 }
 
-// 导出 Excel
+// 导出 Excel（批量模式走 /export/excel/batch，每份数据一组 sheet）
 async function handleExportExcel() {
   try {
-    const blob = await client.exportExcel({
-      templateJson: props.templateJson,
-      data: props.data
-    })
-    downloadBlob(blob, 'report.xlsx')
+    const blob = isBatch.value
+      ? await client.exportExcelBatch({
+          templateJson: props.templateJson,
+          batchData: props.batches || []
+        })
+      : await client.exportExcel({
+          templateJson: props.templateJson,
+          data: props.data
+        })
+    downloadBlob(blob, isBatch.value ? 'report-batch.xlsx' : 'report.xlsx')
   } catch (e: any) {
     alert('Excel 导出失败：' + (e.message || '未知错误'))
   }
@@ -397,6 +478,35 @@ defineExpose({ loadReport })
   display: flex;
   justify-content: center;
   align-items: flex-start;
+}
+
+/* 批量模式：文档顺序铺开（纵向），文档之间插入分隔条 */
+.preview-flow {
+  flex-direction: column;
+  align-items: center;
+}
+
+.doc-divider {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 12px;
+  padding: 6px 10px;
+  background: var(--bg-elev, #e7e7e7);
+  border: 1px solid var(--border, #e0e0e0);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--fg-muted, #6b6b6b);
+}
+
+.preview-flow .doc-divider:first-child {
+  margin-top: 0;
+}
+
+.doc-error {
+  color: var(--danger, #c0392b);
 }
 
 .page {

@@ -326,6 +326,36 @@ export function renderTemplate(template: any, data: Record<string, any[]> = {}, 
   return out
 }
 
+/**
+ * 批量渲染（mail-merge）结果：一份 payload 对应一个独立文档。
+ * bands 与 renderTemplate 输出完全同构（页码/堆叠从 0 独立起算）。
+ */
+export interface RenderedDoc {
+  /** 批次下标（从 0 开始，即入参 batches 的索引） */
+  docIndex: number
+  /** 该批次的渲染结果 */
+  bands: RenderedBand[]
+}
+
+/**
+ * 批量渲染：同一模板 + 多份完整数据 → 每份数据一个独立文档。
+ * 语义对齐后端契约（.NET RenderBatchAsync / BatchRenderRequest.BatchData）：
+ *   - 逐份调用 renderTemplate，文档之间不共享行游标/堆叠偏移，绝不串数据；
+ *   - 返回值与入参等长，docIndex 即批次下标；batches 为空数组 → 返回 []。
+ * 注意：与后端"分页"语义一致，前端仍是每文档一页的流式渲染。
+ */
+export function renderBatch(
+  template: any,
+  batches: Array<Record<string, any[]>>,
+  opts: RenderOptions = {}
+): RenderedDoc[] {
+  if (!Array.isArray(batches)) return []
+  return batches.map((data, docIndex) => ({
+    docIndex,
+    bands: renderTemplate(template, data || {}, opts)
+  }))
+}
+
 /** 一致性校验用摘要（与 .NET/Java dump 同格式） */
 export function toSummary(template: any, data: Record<string, any[]>, engine: string, zoom = 0.5): any {
   const bands = renderTemplate(template, data, { zoom, withStyle: true })

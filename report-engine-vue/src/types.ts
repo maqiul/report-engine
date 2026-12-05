@@ -47,6 +47,20 @@ export interface RenderResponse {
   totalPages: number
 }
 
+/** 批量渲染请求（mail-merge）：同一模板 + 多份完整数据，每份 payload 渲染为一个独立文档 */
+export interface BatchRenderRequest {
+  templateJson: string
+  batchData: Array<Record<string, Array<Record<string, any>>>>
+}
+
+/** 批量渲染响应：documents 每项 = 该份数据的单文档渲染结果（页码/页眉页脚各自独立） */
+export interface BatchRenderResponse {
+  success: boolean
+  error?: string
+  documents: RenderResponse[]
+  totalDocuments?: number
+}
+
 /** ReportEngine Vue 插件配置 */
 export interface ReportEngineVueOptions {
   /** 后端 API 地址（starter 自动暴露），默认 '/api/reports' */

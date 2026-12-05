@@ -99,9 +99,29 @@
       </div>
     </div>
 
-    <!-- 预览模式（纯前端，无后端） -->
+    <!-- 预览模式（纯前端，无后端）：可就地编辑预览数据，顶层数组 = 批量预览（mail-merge） -->
     <div v-show="mode === 'preview'" class="pane preview-pane">
-      <PreviewCanvas :template="templateObj" :data="data" :scale="1" />
+      <aside class="pv-side">
+        <div class="pv-title">
+          预览数据
+          <span v-if="previewBatches" class="pv-badge">批量 {{ previewBatches.length }} 份</span>
+        </div>
+        <textarea
+          class="pv-data-input"
+          v-model="previewDataText"
+          spellcheck="false"
+          placeholder='单份：{ "orders": [ ... ] }&#10;批量：[ { "orders": [ ... ] }, ... ]'
+        ></textarea>
+        <div v-if="previewDataError" class="pv-err">{{ previewDataError }}</div>
+        <div v-else class="pv-hint">顶层是数组即进入批量模式（每份数据渲染为一个独立文档）；对象为单份。留空使用外部传入的 data。</div>
+      </aside>
+      <PreviewCanvas
+        class="pv-canvas"
+        :template="templateObj"
+        :data="previewData"
+        :batches="previewBatches"
+        :scale="1"
+      />
     </div>
   </div>
 </template>
@@ -132,6 +152,31 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const mode = ref<'code' | 'visual' | 'preview'>('visual')
 const templateJsonText = ref(props.modelValue || defaultTemplate())
 const data = computed(() => props.data ?? {})
+
+// ===== 预览 tab 的数据来源（支持批量：顶层数组 = 多份 payload） =====
+// 文本框为空 → 沿用外部 props.data（可能是对象，也可能是数组，来自使用方 JSON.parse）
+// 文本框非法 JSON → 温和提示并回退到外部 data（不污染模板/保存链路）
+const previewDataText = ref('')
+const previewSource = computed<any>(() => {
+  const t = previewDataText.value.trim()
+  if (!t) return props.data ?? {}
+  try { return JSON.parse(t) } catch { return null }
+})
+const previewDataError = computed(() => {
+  const t = previewDataText.value.trim()
+  if (!t) return ''
+  try {
+    JSON.parse(t)
+    return ''
+  } catch (e: any) {
+    return '预览数据 JSON 解析失败：' + (e?.message || '格式不正确') + '（已回退到外部 data）'
+  }
+})
+// 顶层是数组 → 批量模式；否则单份模式。外部传入的 data 是数组时同样进入批量模式。
+const previewBatches = computed<Record<string, any[]>[] | undefined>(() =>
+  Array.isArray(previewSource.value) ? previewSource.value : undefined)
+const previewData = computed<Record<string, any[]>>(() =>
+  previewSource.value && !Array.isArray(previewSource.value) ? previewSource.value : {})
 const zoom = ref(1)
 const showGrid = ref(true)
 
@@ -553,5 +598,13 @@ function onFormatPaint(bi: number, ei: number) {
 .visual-center { background: #1e1e1e; overflow: auto; }
 .visual-right { background: #252526; border-left: 1px solid #2d2d2d; overflow-y: auto; }
 .no-sel { color: #6a6a6a; font-size: 12px; padding: 24px 12px; text-align: center; }
-.preview-pane { background: #fff; }
+.preview-pane { background: #fff; display: flex; }
+.pv-side { width: 300px; flex-shrink: 0; background: #252526; border-right: 1px solid #2d2d2d; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pv-title { color: #cccccc; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.pv-badge { background: #0e639c; color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+.pv-data-input { flex: 1; min-height: 120px; background: #1e1e1e; color: #d4d4d4; border: 1px solid #3c3c3c; border-radius: 3px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 12px; padding: 8px; resize: none; outline: none; box-sizing: border-box; }
+.pv-data-input:focus { border-color: #0e639c; }
+.pv-err { color: #f48771; font-size: 11px; line-height: 1.5; }
+.pv-hint { color: #6a6a6a; font-size: 11px; line-height: 1.5; }
+.pv-canvas { flex: 1; min-width: 0; }
 </style>
