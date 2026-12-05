@@ -29,6 +29,12 @@
 
                 <Button Name="BtnExportExcel" Content="5. 导出 Excel" Height="36" Margin="0,0,0,16" Click="BtnExportExcel_Click" IsEnabled="False" />
 
+                <Button Name="BtnBatchPreview" Content="6. 批量预览 (mail-merge)" Height="36" Margin="0,0,0,8" Click="BtnBatchPreview_Click" />
+
+                <Button Name="BtnBatchPdf" Content="7. 批量导出 PDF" Height="36" Margin="0,0,0,8" Click="BtnBatchPdf_Click" IsEnabled="False" />
+
+                <Button Name="BtnBatchExcel" Content="8. 批量导出 Excel" Height="36" Margin="0,0,0,16" Click="BtnBatchExcel_Click" IsEnabled="False" />
+
                 <TextBlock Text="状态" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4" />
                 <Border Background="#FFF" BorderBrush="#DDD" BorderThickness="1" Padding="8" MinHeight="120">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">

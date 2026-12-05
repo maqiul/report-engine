@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using ReportEngine.Core;
@@ -31,6 +32,7 @@ public class MainForm : Form
     private readonly ITemplateResolver _resolver;
     private readonly ReportRenderer _renderer;
     private ReportTemplate? _currentTemplate;
+    private List<RenderedReport>? _batchDocs;
 
     private readonly ReportViewerControl _viewer = new();
     private readonly TextBox _txtStatus = new();
@@ -39,6 +41,9 @@ public class MainForm : Form
     private readonly Button _btnSaveJson = MakeButton("3. 保存当前模板为 JSON", 124);
     private readonly Button _btnExportPdf = MakeButton("4. 导出 PDF", 164);
     private readonly Button _btnExportExcel = MakeButton("5. 导出 Excel", 204);
+    private readonly Button _btnBatchPreview = MakeButton("6. 批量预览 (mail-merge)", 244);
+    private readonly Button _btnBatchPdf = MakeButton("7. 批量导出 PDF", 284);
+    private readonly Button _btnBatchExcel = MakeButton("8. 批量导出 Excel", 324);
 
     public MainForm()
     {
@@ -79,22 +84,27 @@ public class MainForm : Form
         _btnSaveJson.Enabled = false;
         _btnExportPdf.Enabled = false;
         _btnExportExcel.Enabled = false;
+        _btnBatchPdf.Enabled = false;
+        _btnBatchExcel.Enabled = false;
 
         _btnLoad.Click += async (_, __) => await LoadAndRenderAsync();
         _btnEditTitle.Click += async (_, __) => await EditTitleAndRenderAsync();
         _btnSaveJson.Click += OnSaveJson;
         _btnExportPdf.Click += OnExportPdf;
         _btnExportExcel.Click += OnExportExcel;
+        _btnBatchPreview.Click += async (_, __) => await OnBatchPreviewAsync();
+        _btnBatchPdf.Click += OnBatchPdf;
+        _btnBatchExcel.Click += OnBatchExcel;
 
         var lblStatus = new Label
         {
             Text = "状态",
             Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold),
-            Location = new Point(14, 250),
+            Location = new Point(14, 372),
             AutoSize = true
         };
-        _txtStatus.Location = new Point(14, 270);
-        _txtStatus.Size = new Size(312, 410);
+        _txtStatus.Location = new Point(14, 392);
+        _txtStatus.Size = new Size(312, 314);
         _txtStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         _txtStatus.Multiline = true;
         _txtStatus.ReadOnly = true;
@@ -109,6 +119,9 @@ public class MainForm : Form
         left.Controls.Add(_btnSaveJson);
         left.Controls.Add(_btnExportPdf);
         left.Controls.Add(_btnExportExcel);
+        left.Controls.Add(_btnBatchPreview);
+        left.Controls.Add(_btnBatchPdf);
+        left.Controls.Add(_btnBatchExcel);
         left.Controls.Add(lblStatus);
         left.Controls.Add(_txtStatus);
 
@@ -269,6 +282,146 @@ public class MainForm : Form
         _btnSaveJson.Enabled = true;
         _btnExportPdf.Enabled = true;
         _btnExportExcel.Enabled = true;
+    }
+
+    // ==================== 按钮 6：批量预览 (mail-merge) ====================
+    private async Task OnBatchPreviewAsync()
+    {
+        if (_currentTemplate == null) { Log("请先加载模板（按钮 1）"); return; }
+
+        try
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Title = "选择批量数据 JSON（顶层数组 = 多份 payload）",
+                Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
+                FileName = "batch-orders.json",
+                InitialDirectory = Path.Combine(AppContext.BaseDirectory, "Templates")
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+            var payloads = LoadBatchPayloads(File.ReadAllText(dlg.FileName));
+            Log($"批量预览: {Path.GetFileName(dlg.FileName)}，{payloads.Count} 份数据");
+
+            var docs = await _renderer.RenderBatchAsync(_currentTemplate, payloads);
+            _viewer.SetReports(docs);
+            _batchDocs = docs;
+            Log($"  ✓ 已渲染 {docs.Count} 个文档（工具条 ‹ i/N › 切换），页数: {string.Join("/", docs.Select(d => d.Pages.Count))}");
+
+            _btnBatchPdf.Enabled = true;
+            _btnBatchExcel.Enabled = true;
+        }
+        catch (Exception ex)
+        {
+            Log($"✗ 批量预览失败: {ex.Message}");
+        }
+    }
+
+    // ==================== 按钮 7/8：批量导出 PDF / Excel ====================
+    private void OnBatchPdf(object? sender, EventArgs e)
+    {
+        if (_batchDocs == null || _batchDocs.Count == 0) { Log("请先执行批量预览（按钮 6）"); return; }
+
+        try
+        {
+            using var dlg = new SaveFileDialog
+            {
+                Title = "批量导出 PDF（多文档顺序拼一份）",
+                Filter = "PDF 文件 (*.pdf)|*.pdf",
+                FileName = "order-summary-batch.pdf",
+                InitialDirectory = AppContext.BaseDirectory
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+            new PdfSharpExporter().ExportBatchToFile(_batchDocs, dlg.FileName);
+            var fi = new FileInfo(dlg.FileName);
+            Log($"✓ 批量 PDF 已导出: {fi.Name} ({_batchDocs.Count} 个文档, {fi.Length:N0} 字节)");
+        }
+        catch (Exception ex)
+        {
+            Log($"✗ 批量 PDF 导出失败: {ex.Message}");
+        }
+    }
+
+    private void OnBatchExcel(object? sender, EventArgs e)
+    {
+        if (_batchDocs == null || _batchDocs.Count == 0) { Log("请先执行批量预览（按钮 6）"); return; }
+
+        try
+        {
+            using var dlg = new SaveFileDialog
+            {
+                Title = "批量导出 Excel（每文档独立 sheet）",
+                Filter = "Excel 文件 (*.xlsx)|*.xlsx",
+                FileName = "order-summary-batch.xlsx",
+                InitialDirectory = AppContext.BaseDirectory
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+            new ClosedXmlExporter().ExportBatchToFile(_batchDocs, dlg.FileName);
+            var fi = new FileInfo(dlg.FileName);
+            Log($"✓ 批量 Excel 已导出: {fi.Name} ({_batchDocs.Count} 个文档, {fi.Length:N0} 字节)");
+        }
+        catch (Exception ex)
+        {
+            Log($"✗ 批量 Excel 导出失败: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 批量 payload JSON（顶层数组，与 web 端 batchData 契约一致）→ 每份一个数据源字典。
+    /// </summary>
+    private static List<Dictionary<string, List<Dictionary<string, object>>>> LoadBatchPayloads(string json)
+    {
+        var root = Newtonsoft.Json.Linq.JToken.Parse(json);
+        if (root is not Newtonsoft.Json.Linq.JArray arr)
+            throw new InvalidDataException("批量数据 JSON 必须是顶层数组：[ {数据源:[行,...]}, ... ]");
+
+        var payloads = new List<Dictionary<string, List<Dictionary<string, object>>>>();
+        foreach (var item in arr)
+        {
+            if (item is not Newtonsoft.Json.Linq.JObject payload)
+                throw new InvalidDataException("顶层数组的每个元素必须是数据源对象");
+
+            var ds = new Dictionary<string, List<Dictionary<string, object>>>();
+            foreach (var source in payload.Properties())
+            {
+                if (source.Value is not Newtonsoft.Json.Linq.JArray rows)
+                    throw new InvalidDataException($"数据源 \"{source.Name}\" 必须是行数组");
+
+                var list = new List<Dictionary<string, object>>();
+                foreach (var row in rows)
+                {
+                    if (row is not Newtonsoft.Json.Linq.JObject r)
+                        throw new InvalidDataException($"数据源 \"{source.Name}\" 的行必须是对象");
+
+                    var d = new Dictionary<string, object>();
+                    foreach (var kv in r.Properties())
+                        d[kv.Name] = ToClrValue(kv.Value);
+                    list.Add(d);
+                }
+                ds[source.Name] = list;
+            }
+            payloads.Add(ds);
+        }
+        return payloads;
+    }
+
+    private static object ToClrValue(Newtonsoft.Json.Linq.JToken token)
+    {
+        switch (token.Type)
+        {
+            case Newtonsoft.Json.Linq.JTokenType.Integer:
+            case Newtonsoft.Json.Linq.JTokenType.Float:
+                return token.ToObject<double>();
+            case Newtonsoft.Json.Linq.JTokenType.Boolean:
+                return token.ToObject<bool>();
+            case Newtonsoft.Json.Linq.JTokenType.Null:
+            case Newtonsoft.Json.Linq.JTokenType.Undefined:
+                return "";
+            default:
+                return token.ToString();
+        }
     }
 
     private static Dictionary<string, List<Dictionary<string, object>>> SampleData() =>

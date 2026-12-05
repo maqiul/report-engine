@@ -1,0 +1,6 @@
+[
+  { "orders": [ { "id": "SO-1001", "customer": "Acme Corp",  "total": 1990.00 } ] },
+  { "orders": [ { "id": "SO-1002", "customer": "Globex Inc", "total": 1497.50 },
+                { "id": "SO-1003", "customer": "Globex Lab", "total": 520.25 } ] },
+  { "orders": [ { "id": "SO-1004", "customer": "Initech Ltd","total": 749.85 } ] }
+]
