@@ -86,6 +86,9 @@ export {
   MM_TO_PX
 } from './render/renderCore'
 
+// HTML 元素支撑：白名单净化 + 提取规范 v1（与 .NET/Java HtmlTextExtractor 对齐）
+export { sanitizeHtml, extractHtmlText } from './render/sanitize'
+
 export type {
   RenderedItem,
   RenderedBand,

@@ -24,6 +24,10 @@
           <table v-else-if="el.kind === 'table'" class="real-table">
             <tr v-for="r in el.cfg.rowCount" :key="r"><td v-for="c in el.cfg.colCount" :key="c"></td></tr>
           </table>
+          <!-- 自定义 HTML 元素：前端为主渲染端，v-html 渲染净化后片段；
+               content 为提取规范 v1 纯文本，作 title 兜底（无障碍/悬停）。
+               定位/旋转由外层 .el 的 box（含 transform）统一处理，容器 overflow:hidden。 -->
+          <div v-else-if="el.kind === 'html'" class="el-html" :title="el.content" v-html="el.sanitizedHtml"></div>
           <div v-else class="ph">{{ el.kind }}</div>
         </div>
       </div>
@@ -113,5 +117,6 @@ watch(layout, () => nextTick(renderWidgets))
 .render-box { width: 100%; height: 100%; display: block; }
 .real-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
 .real-table td { border: 1px solid #999; }
+.el-html { width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; }
 .ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #666; border: 1px dashed #ccc; box-sizing: border-box; }
 </style>

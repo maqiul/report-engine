@@ -161,6 +161,16 @@
         </label>
       </fieldset>
 
+      <!-- ===== html ===== -->
+      <fieldset v-else-if="element.type === 'html'">
+        <legend>HTML 内容</legend>
+        <label>HTML 源码（支持 {{ '\{\{expr\}\}' }} 占位符，渲染时经白名单净化）
+          <textarea v-model="element.html" rows="5" @change="emit('update')"></textarea>
+        </label>
+        <label>纯文本提取（规范 v1，用于一致性/摘要/无障碍）</label>
+        <div class="html-extract">{{ htmlExcerpt || '(空)' }}</div>
+      </fieldset>
+
       <!-- ===== barcode ===== -->
       <fieldset v-else-if="element.type === 'barcode'">
         <legend>条码 / 二维码</legend>
@@ -275,11 +285,17 @@ import {
   textBoxType, SUMMARY_FUNCTIONS, SYSTEM_VARIABLES, BARCODE_FORMATS,
   CHART_TYPES, IMAGE_SIZING, SHAPE_TYPES, LINE_DIRECTIONS, FORMATS
 } from './elementTypes'
+import { extractHtmlText } from '../../render/sanitize'
 
 const props = defineProps<{ element: any; dataSources?: any[]; data?: Record<string, any[]> }>()
 const emit = defineEmits<{ (e: 'delete'): void; (e: 'update'): void }>()
 
 const boxType = computed(() => textBoxType(props.element))
+
+// HTML 元素的纯文本提取预览（提取规范 v1，与 .NET/Java HtmlTextExtractor 一致）
+const htmlExcerpt = computed(() =>
+  props.element?.type === 'html' ? extractHtmlText(String(props.element.html ?? '')) : ''
+)
 
 // 确保 font / border 对象存在
 const font = computed(() => {
@@ -364,7 +380,7 @@ function removeCf(i: number) {
 
 const typeLabel = computed(() => {
   const m: Record<string, string> = {
-    text: '文本框', line: '线段', shape: '图形', image: '图像', barcode: '条码',
+    text: '文本框', html: 'HTML', line: '线段', shape: '图形', image: '图像', barcode: '条码',
     table: '表格', crosstab: '交叉表', chart: '图表', subreport: '子报表'
   }
   return m[props.element?.type] || props.element?.type || ''
@@ -380,6 +396,7 @@ legend { font-size: 11px; font-weight: 600; color: var(--fg-muted); padding: 0 4
 label { display: block; font-size: 11px; color: var(--fg-muted); margin-bottom: 6px; }
 label.inline { display: flex; align-items: center; gap: 4px; }
 .hint { font-size: 11px; color: var(--fg-muted); margin: 2px 0 6px; }
+.html-extract { font-size: 11px; color: var(--fg); background: #f7f7f7; border: 1px solid var(--border); border-radius: 3px; padding: 4px 6px; margin: 2px 0 6px; word-break: break-all; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .checks { display: flex; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
 .checks label { display: flex; align-items: center; gap: 3px; margin: 0; }

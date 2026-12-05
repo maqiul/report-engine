@@ -5,7 +5,7 @@
 // 属性名用 camelCase（TemplateParser 用 CamelCasePropertyNamesContractResolver）。
 
 export type ElementKind =
-  | 'text' | 'field' | 'summary' | 'sysvar'
+  | 'text' | 'field' | 'summary' | 'sysvar' | 'html'
   | 'line' | 'shape' | 'image' | 'barcode' | 'qrcode'
   | 'table' | 'crosstab' | 'chart' | 'subreport'
 
@@ -36,6 +36,11 @@ export const ELEMENT_TYPES: ElementTypeDef[] = [
   {
     kind: 'sysvar', label: '系统变量', icon: '@', group: 'text',
     create: () => ({ ...base, type: 'text', systemVariable: 'PageNumber', alignment: 'center', font: font() })
+  },
+  {
+    // 自定义 HTML 元素：type 字符串对齐 .NET ReportElementConverter 的 "html"
+    kind: 'html', label: 'HTML', icon: '🌐', group: 'text',
+    create: () => ({ ...base, type: 'html', html: '<div><b>HTML</b> 内容</div>', width: 60, height: 10 })
   },
   {
     kind: 'line', label: '线段', icon: '━', group: 'graphic',

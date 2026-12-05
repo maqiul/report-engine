@@ -72,6 +72,9 @@
               <canvas v-else-if="el.type === 'barcode' && isQr(el)" class="el-render" data-kind="qrcode" :data-cfg="qrCfg(el)"></canvas>
               <table v-else-if="el.type === 'table'" class="el-render real-table"><tr v-for="r in (Number(el.rowCount)||3)" :key="r"><td v-for="c in (Number(el.colCount)||3)" :key="c"></td></tr></table>
               <div v-else-if="el.type === 'crosstab'" class="el-ph el-crosstab">⊞ 交叉表</div>
+              <!-- 自定义 HTML 元素：画布渲染净化后片段（{{expr}} 占位符原样显示，与 text 元素一致）；
+                   .el-render 带 pointer-events:none，不干扰元素选择/拖拽 -->
+              <div v-else-if="el.type === 'html'" class="el-render el-html" v-html="sanitizeHtml(el.html || '')"></div>
               <div v-else-if="el.type === 'chart'" class="el-render" data-kind="chart" :data-cfg="chartCfg(el)"></div>
               <div v-else-if="el.type === 'subreport'" class="el-ph el-subreport">⧉ 子报表 {{ el.templateRef || '(未指定)' }}</div>
               <div v-else class="el-other">{{ el.type }}</div>
@@ -139,6 +142,7 @@ import { GridComponent, TooltipComponent, TitleComponent, LegendComponent } from
 import { CanvasRenderer } from 'echarts/renderers'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
+import { sanitizeHtml } from '../../render/sanitize'
 
 echarts.use([BarChart, LineChart, PieChart, ScatterChart, GridComponent, TooltipComponent, TitleComponent, LegendComponent, CanvasRenderer])
 

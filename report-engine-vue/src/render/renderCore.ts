@@ -4,6 +4,8 @@
 //   2. 跨端一致性校验：同一模板在 .NET / Java / 前端 三端渲染结果比对
 // 语义对齐后端 ReportEngine.Core：表达式 {{currentRow.x}}、detail 按数据源展开、band 自上而下堆叠。
 
+import { sanitizeHtml, extractHtmlText } from './sanitize'
+
 export interface RenderTextStyle {
   fontFamily: string
   fontSize: string
@@ -31,9 +33,13 @@ export interface RenderedBox {
 
 export interface RenderedItem {
   box: RenderedBox
-  kind: 'text' | 'line' | 'shape' | 'image' | 'barcode' | 'qrcode' | 'chart' | 'table' | 'other'
+  kind: 'text' | 'html' | 'line' | 'shape' | 'image' | 'barcode' | 'qrcode' | 'chart' | 'table' | 'other'
   content?: string
   content2?: string
+  /** type:'html' 元素 —— {{expr}} 替换后的原始 HTML 片段 */
+  html?: string
+  /** type:'html' 元素 —— 白名单净化后的 HTML（v-html 渲染用）；content 为规范 v1 提取的纯文本 */
+  sanitizedHtml?: string
   textStyle?: RenderTextStyle
   lineStyle?: Record<string, string>
   shapeStyle?: Record<string, string>
@@ -240,6 +246,16 @@ function buildItem(el: any, row: any, ds: string, bandTop: number, u: number, da
     return item
   }
 
+  if (el.type === 'html') {
+    // 自定义 HTML 元素（三端一致，参照 TextWrapper/rotation 阶段的对齐注释风格）：
+    //   表达式替换与 text 元素走完全相同的 evalExpression 管线；
+    //   content = 提取规范 v1 的纯文本（一致性 dump / 摘要 / 无障碍 title 用），
+    //   html = 替换后的原始片段，sanitizedHtml = 白名单净化结果（前端主渲染 v-html 用）。
+    // 对齐 .NET RenderedHtmlElement（Html + Text）/ Java HtmlTextExtractor。
+    const htmlSrc = evalExpression(el.html || '', row)
+    return { box, kind: 'html', content: extractHtmlText(htmlSrc), html: htmlSrc, sanitizedHtml: sanitizeHtml(htmlSrc) }
+  }
+
   if (el.type === 'line') {
     return {
       box, kind: 'line',
@@ -316,14 +332,16 @@ export function toSummary(template: any, data: Record<string, any[]>, engine: st
   const elements: any[] = []
   for (const band of bands) {
     for (const el of band.els) {
-      if (el.kind !== 'text') continue
+      // text 与 html 参与一致性摘要（与 .NET ToSummaryElement / Java 对齐）：
+      //   html 元素 content 即提取规范 v1 纯文本；size/align 无字体语义 → 0/""。
+      if (el.kind !== 'text' && el.kind !== 'html') continue
       elements.push({
-        type: 'text',
+        type: el.kind === 'html' ? 'html' : 'text',
         text: el.content || '',
         x: Math.round(parseFloat(el.box.left) * 100) / 100,
         w: Math.round(parseFloat(el.box.width) * 100) / 100,
-        size: el.textStyle ? Math.round(parseFloat(el.textStyle.fontSize) * 100) / 100 : 0,
-        align: el.textStyle?.textAlign || '',
+        size: el.kind === 'html' ? 0 : (el.textStyle ? Math.round(parseFloat(el.textStyle.fontSize) * 100) / 100 : 0),
+        align: el.kind === 'html' ? '' : (el.textStyle?.textAlign || ''),
         rotation: el.box.rotation || 0
       })
     }

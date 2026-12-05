@@ -22,7 +22,9 @@
     "build": "vite build && vue-tsc --emitDeclarationOnly",
     "type-check": "vue-tsc --noEmit",
     "dev": "vite",
-    "pack": "npm pack"
+    "pack": "npm pack",
+    "pretest": "npm run build",
+    "test": "node --test"
   },
   "peerDependencies": {
     "vue": "^3.4.0"
