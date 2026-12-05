@@ -54,6 +54,8 @@ public class RenderResponse {
         private String backgroundColor;
         private String borderColor;
         private Double borderWidth;
+        /** 自定义 HTML 元素的原始 HTML（表达式替换后）。仅 type="html" 时有值。 */
+        private String html;
         /** 绕自身中心旋转角度（度）。0 = 不旋转。 */
         private double rotation;
         /** 长文本自动换行后的文本行（空表示未换行）。 */
@@ -95,6 +97,9 @@ public class RenderResponse {
 
         public Double getBorderWidth() { return borderWidth; }
         public void setBorderWidth(Double borderWidth) { this.borderWidth = borderWidth; }
+
+        public String getHtml() { return html; }
+        public void setHtml(String html) { this.html = html; }
 
         public double getRotation() { return rotation; }
         public void setRotation(double rotation) { this.rotation = rotation; }

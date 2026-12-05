@@ -144,6 +144,26 @@ class PdfExporterTest {
         verifyPdfIsValid(pdf);
     }
 
+    @Test
+    @DisplayName("html 元素应能导出（画提取后的纯文本兜底）")
+    void shouldExportHtmlElement() throws Exception {
+        String template = "{\n" +
+            "  \"bands\":[{" +
+            "    \"type\":\"detail\"," +
+            "    \"height\":10," +
+            "    \"dataSource\":\"orders\"," +
+            "    \"elements\":[{\"type\":\"html\",\"x\":0,\"y\":0,\"width\":60,\"height\":2,\"rotation\":15," +
+            "      \"html\":\"<b>No:</b> {{currentRow.id}}\"}" +
+            "  ]}]}";
+        Map<String, List<Map<String, Object>>> data = new HashMap<>();
+        data.put("orders", List.of(Map.of("id", "SO-001")));
+        RenderRequest req = new RenderRequest(template, data);
+        byte[] pdf = exporter.export(req);
+
+        assertNotNull(pdf);
+        verifyPdfIsValid(pdf);
+    }
+
     // ==================== 对齐方式 ====================
 
     @Test

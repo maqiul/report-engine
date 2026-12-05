@@ -149,6 +149,22 @@ public class PdfExporter {
             
             p.setFixedPosition(x, ps.getHeight() - yTop - h, w);
             document.add(p);
+        } else if ("html".equals(el.getType())) {
+            // iText 无法渲染任意 HTML → 画 HtmlTextExtractor 规范 v1 提取的纯文本兜底 —— 已知限制
+            // 注：与 text 元素同理，iText 流式布局不支持绝对定位元素旋转，Rotation 在 Java PDF 导出中忽略 —— 已知限制
+            String text = el.getText() != null ? el.getText() : "";
+            Paragraph p = new Paragraph(text)
+                .setFont(font)
+                .setFontSize(11);
+
+            Rectangle ps = document.getPdfDocument().getDefaultPageSize();
+            float x = (float) mmToPt(el.getX());
+            float yTop = (float) mmToPt(el.getY());
+            float w = (float) mmToPt(el.getWidth());
+            float h = (float) mmToPt(el.getHeight());
+
+            p.setFixedPosition(x, ps.getHeight() - yTop - h, w);
+            document.add(p);
         }
     }
     

@@ -154,6 +154,16 @@ public class ReportRenderer {
                 if (font.has("color")) fontInfo.setColor(font.get("color").asText());
                 el.setFont(fontInfo);
             }
+        } else if ("html".equals(type)) {
+            // 自定义 HTML 元素：与 text 元素相同方式做 {{expr}} 替换；
+            // text 字段承载 HtmlTextExtractor 三端一致规范 v1 提取的纯文本（对齐 .NET RenderedHtmlElement.Text）。
+            String html = element.has("html") ? element.get("html").asText() : "";
+            if (rowData != null) {
+                html = replaceExpressions(html, rowData);
+            }
+            html = replaceGlobalVariables(html, currentPage, totalPages);
+            el.setHtml(html);
+            el.setText(HtmlTextExtractor.extract(html));
         } else if ("line".equals(type)) {
             el.setBorderColor(element.has("color") ? element.get("color").asText() : "#000000");
             el.setBorderWidth(element.has("width") ? element.get("width").asDouble() : 1);

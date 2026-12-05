@@ -44,7 +44,8 @@ class CrossConsistencyDumpTest {
         { "type": "detail", "height": 8, "dataSource": "orders", "elements": [
           { "type": "text", "text": "{{currentRow.id}}",       "x": 0,   "y": 0, "width": 30, "height": 6, "font": { "size": 12 }, "alignment": "left" },
           { "type": "text", "text": "{{currentRow.customer}}", "x": 35,  "y": 0, "width": 70, "height": 6, "font": { "size": 12 }, "alignment": "left" },
-          { "type": "text", "text": "{{currentRow.status}}",   "x": 110, "y": 0, "width": 70, "height": 6, "font": { "size": 12 }, "alignment": "left", "rotation": 15 }
+          { "type": "text", "text": "{{currentRow.status}}",   "x": 110, "y": 0, "width": 70, "height": 6, "font": { "size": 12 }, "alignment": "left", "rotation": 15 },
+          { "type": "html", "html": "<b>No:</b> {{currentRow.id}}", "x": 0, "y": 6, "width": 60, "height": 2, "rotation": 15 }
         ] }
       ]
     }
@@ -89,7 +90,11 @@ class CrossConsistencyDumpTest {
         assertTrue(texts.contains("OPEN"));
         assertTrue(texts.stream().noneMatch(t -> t != null && t.contains("currentRow.")),
                 "currentRow 占位符必须被替换");
-        assertEquals(10, els.size());
+        // html 元素：表达式替换 + 规范 v1 提取纯文本（对齐 .NET CrossConsistencyDumpTest）
+        assertTrue(texts.contains("No: SO-001"));
+        assertTrue(texts.contains("No: SO-002"));
+        assertTrue(texts.contains("No: SO-003"));
+        assertEquals(13, els.size());
 
         // ---- 规范化摘要（坐标不含 y：.NET 分页 vs Java 流式纵向不可比）----
         List<Map<String, Object>> elements = new ArrayList<>();
