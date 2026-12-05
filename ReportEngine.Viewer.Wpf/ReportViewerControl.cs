@@ -23,8 +23,17 @@ namespace ReportEngine.Viewer.Wpf
         private int _currentPage;
         private double _zoom = 1.0;
 
+        // 批量模式（mail-merge）：一份 RenderedReport = 一个独立文档，_report 始终指向当前文档
+        private IReadOnlyList<RenderedReport>? _reports;
+        private int _currentDoc;
+        private bool _isBatch;
+
         private readonly Canvas _canvas;
         private readonly TextBlock _pageLabel;
+        private readonly Button _btnDocPrev;
+        private readonly Button _btnDocNext;
+        private readonly TextBlock _docLabel;
+        private readonly Separator _docSep;
 
         private const double PixelsPerMm = 96.0 / 25.4;
 
@@ -48,10 +57,38 @@ namespace ReportEngine.Viewer.Wpf
 
         public int TotalPages => _report?.Pages.Count ?? 0;
 
+        /// <summary>批量模式下当前文档序号（从 0 开始）；单份模式恒为 0。</summary>
+        public int CurrentDocument
+        {
+            get => _currentDoc;
+            set
+            {
+                if (!_isBatch || _reports == null) return;
+                var clamped = Math.Max(0, Math.Min(value, _reports.Count - 1));
+                if (clamped == _currentDoc) return;
+                _currentDoc = clamped;
+                _report = _reports[_currentDoc];
+                _currentPage = 0;
+                UpdateDocBar();
+                FitWidth();
+                RenderCurrentPage();
+                UpdateLabel();
+            }
+        }
+
+        public int TotalDocuments => _isBatch && _reports != null ? _reports.Count : (_report != null ? 1 : 0);
+
         public ReportViewerControl()
         {
             _canvas = new Canvas { Background = Brushes.White, ClipToBounds = true };
             _pageLabel = new TextBlock { Text = "0/0", Margin = new Thickness(8, 2, 8, 2) };
+
+            // 文档切换条：仅批量模式可见，样式对齐前端 PreviewCanvas 的 ‹ i/N › 文档
+            _btnDocPrev = new Button { Content = "‹", ToolTip = "上一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
+            _btnDocPrev.Click += (_, __) => CurrentDocument--;
+            _docLabel = new TextBlock { Text = "0/0 文档", Margin = new Thickness(6, 2, 6, 2), Visibility = Visibility.Collapsed };
+            _btnDocNext = new Button { Content = "›", ToolTip = "下一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
+            _docSep = new Separator { Visibility = Visibility.Collapsed };
 
             var toolbar = new ToolBar();
             var btnFirst = new Button { Content = "⏮", ToolTip = "首页" }; btnFirst.Click += (_, __) => CurrentPage = 0;
@@ -62,6 +99,10 @@ namespace ReportEngine.Viewer.Wpf
             var btnZoomOut = new Button { Content = "🔍-", ToolTip = "缩小" }; btnZoomOut.Click += (_, __) => Zoom -= 0.25;
             var btnFit = new Button { Content = "适合宽度", ToolTip = "适合宽度" }; btnFit.Click += (_, __) => FitWidth();
 
+            toolbar.Items.Add(_btnDocPrev);
+            toolbar.Items.Add(_docLabel);
+            toolbar.Items.Add(_btnDocNext);
+            toolbar.Items.Add(_docSep);
             toolbar.Items.Add(btnFirst);
             toolbar.Items.Add(btnPrev);
             toolbar.Items.Add(_pageLabel);
@@ -89,11 +130,49 @@ namespace ReportEngine.Viewer.Wpf
 
         public void SetReport(RenderedReport report)
         {
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            _reports = null;
+            _isBatch = false;
+            _currentDoc = 0;
             _report = report;
             _currentPage = 0;
+            UpdateDocBar();
             FitWidth();
             RenderCurrentPage();
             UpdateLabel();
+        }
+
+        /// <summary>
+        /// 批量模式（mail-merge）：每份 RenderedReport 是一个独立文档，工具条出现 ‹ i/N › 文档切换。
+        /// 空列表抛 ArgumentException，与导出层 ExportBatch 语义一致。
+        /// </summary>
+        public void SetReports(IReadOnlyList<RenderedReport> reports)
+        {
+            if (reports == null) throw new ArgumentNullException(nameof(reports));
+            if (reports.Count == 0) throw new ArgumentException("SetReports requires at least one rendered report.", nameof(reports));
+            _reports = reports;
+            _isBatch = true;
+            _currentDoc = 0;
+            _report = reports[0];
+            _currentPage = 0;
+            UpdateDocBar();
+            FitWidth();
+            RenderCurrentPage();
+            UpdateLabel();
+        }
+
+        private void UpdateDocBar()
+        {
+            var vis = _isBatch ? Visibility.Visible : Visibility.Collapsed;
+            _btnDocPrev.Visibility = vis;
+            _btnDocNext.Visibility = vis;
+            _docLabel.Visibility = vis;
+            _docSep.Visibility = vis;
+            if (!_isBatch) return;
+            int n = _reports!.Count;
+            _btnDocPrev.IsEnabled = _currentDoc > 0;
+            _btnDocNext.IsEnabled = _currentDoc < n - 1;
+            _docLabel.Text = _currentDoc + 1 + "/" + n + " 文档";
         }
 
         public void FitWidth()

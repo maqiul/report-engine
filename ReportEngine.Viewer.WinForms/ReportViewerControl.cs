@@ -23,6 +23,16 @@ namespace ReportEngine.Viewer.WinForms
         private readonly Panel _pagePanel;
         private readonly Label _pageLabel;
 
+        // 批量模式（mail-merge）：一份 RenderedReport = 一个独立文档，_report 始终指向当前文档
+        private IReadOnlyList<RenderedReport>? _reports;
+        private int _currentDoc;
+        private bool _isBatch;
+        private readonly ToolStripButton _btnDocPrev;
+        private readonly ToolStripButton _btnDocNext;
+        private readonly Label _docLabel;
+        private readonly ToolStripControlHost _docLabelHost;
+        private readonly ToolStripSeparator _docSep;
+
         /// <summary>缩放比例 (0.25~4.0)</summary>
         public float Zoom
         {
@@ -44,12 +54,47 @@ namespace ReportEngine.Viewer.WinForms
 
         public int TotalPages => _report?.Pages.Count ?? 0;
 
+        /// <summary>批量模式下当前文档序号（从 0 开始）；单份模式恒为 0。</summary>
+        public int CurrentDocument
+        {
+            get => _currentDoc;
+            set
+            {
+                if (!_isBatch || _reports == null) return;
+                var clamped = Math.Max(0, Math.Min(value, _reports.Count - 1));
+                if (clamped == _currentDoc) return;
+                _currentDoc = clamped;
+                _report = _reports[_currentDoc];
+                _currentPage = 0;
+                UpdateDocBar();
+                FitWidth();
+                _pagePanel.Invalidate();
+                UpdatePageLabel();
+            }
+        }
+
+        public int TotalDocuments => _isBatch && _reports != null ? _reports.Count : (_report != null ? 1 : 0);
+
         public ReportViewerControl()
         {
             _pagePanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(80, 80, 80), AutoScroll = true };
             _pagePanel.Paint += OnPagePaint;
 
             _toolbar = new ToolStrip();
+
+            // 文档切换条：仅批量模式可见，样式对齐前端 PreviewCanvas 的 ‹ i/N › 文档
+            _btnDocPrev = new ToolStripButton("‹") { ToolTipText = "上一个文档", Enabled = false, Visible = false };
+            _btnDocPrev.Click += (_, __) => CurrentDocument--;
+            _docLabel = new Label { Text = "0/0 文档", AutoSize = true, Visible = false };
+            _docLabelHost = new ToolStripControlHost(_docLabel) { Visible = false };
+            _btnDocNext = new ToolStripButton("›") { ToolTipText = "下一个文档", Enabled = false, Visible = false };
+            _btnDocNext.Click += (_, __) => CurrentDocument++;
+            _docSep = new ToolStripSeparator { Visible = false };
+            _toolbar.Items.Add(_btnDocPrev);
+            _toolbar.Items.Add(_docLabelHost);
+            _toolbar.Items.Add(_btnDocNext);
+            _toolbar.Items.Add(_docSep);
+
             var btnFirst = new ToolStripButton("⏮") { ToolTipText = "首页" };
             btnFirst.Click += (_, __) => CurrentPage = 0;
             var btnPrev = new ToolStripButton("◀") { ToolTipText = "上一页" };
@@ -91,11 +136,49 @@ namespace ReportEngine.Viewer.WinForms
         /// </summary>
         public void SetReport(RenderedReport report)
         {
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            _reports = null;
+            _isBatch = false;
+            _currentDoc = 0;
             _report = report;
             _currentPage = 0;
+            UpdateDocBar();
             FitWidth();
             _pagePanel.Invalidate();
             UpdatePageLabel();
+        }
+
+        /// <summary>
+        /// 批量模式（mail-merge）：每份 RenderedReport 是一个独立文档，工具条出现 ‹ i/N › 文档切换。
+        /// 空列表抛 ArgumentException，与导出层 ExportBatch 语义一致。
+        /// </summary>
+        public void SetReports(IReadOnlyList<RenderedReport> reports)
+        {
+            if (reports == null) throw new ArgumentNullException(nameof(reports));
+            if (reports.Count == 0) throw new ArgumentException("SetReports requires at least one rendered report.", nameof(reports));
+            _reports = reports;
+            _isBatch = true;
+            _currentDoc = 0;
+            _report = reports[0];
+            _currentPage = 0;
+            UpdateDocBar();
+            FitWidth();
+            _pagePanel.Invalidate();
+            UpdatePageLabel();
+        }
+
+        private void UpdateDocBar()
+        {
+            bool show = _isBatch;
+            _btnDocPrev.Visible = show;
+            _docLabelHost.Visible = show;
+            _btnDocNext.Visible = show;
+            _docSep.Visible = show;
+            if (!show) return;
+            int n = _reports!.Count;
+            _btnDocPrev.Enabled = _currentDoc > 0;
+            _btnDocNext.Enabled = _currentDoc < n - 1;
+            _docLabel.Text = (_currentDoc + 1) + "/" + n + " 文档";
         }
 
         public void FitWidth()
