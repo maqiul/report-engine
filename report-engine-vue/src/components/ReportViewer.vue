@@ -407,6 +407,8 @@ defineExpose({ loadReport })
   font-size: 13px;
   cursor: pointer;
   transition: all 0.1s;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .btn:hover:not(:disabled) {
@@ -454,6 +456,8 @@ defineExpose({ loadReport })
   color: var(--fg-muted);
   min-width: 60px;
   text-align: center;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .state {

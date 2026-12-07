@@ -558,14 +558,14 @@ function onFormatPaint(bi: number, ei: number) {
 
 <style scoped>
 .report-editor { display: flex; flex-direction: column; height: 100%; position: relative; font-family: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-.editor-toolbar { display: flex; gap: 4px; padding: 8px 12px; background: #1e1e1e; border-bottom: 1px solid #2d2d2d; align-items: center; }
-.tab { background: transparent; border: none; color: #969696; padding: 6px 14px; cursor: pointer; font-size: 13px; border-radius: 3px; }
+.editor-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; background: #1e1e1e; border-bottom: 1px solid #2d2d2d; align-items: center; }
+.tab { background: transparent; border: none; color: #969696; padding: 6px 14px; cursor: pointer; font-size: 13px; border-radius: 3px; white-space: nowrap; flex: 0 0 auto; }
 .tab:hover { background: #2d2d2d; color: #cccccc; }
 .tab.active { background: #0e639c; color: #fff; }
 .spacer { flex: 1; }
-.sep { width: 1px; height: 18px; background: #3c3c3c; margin: 0 4px; }
-.zoom-lbl { color: #cccccc; font-size: 12px; min-width: 42px; text-align: center; }
-.tbtn { background: #2d2d2d; border: 1px solid #3c3c3c; color: #cccccc; padding: 4px 10px; font-size: 12px; border-radius: 3px; cursor: pointer; }
+.sep { width: 1px; height: 18px; background: #3c3c3c; margin: 0 4px; flex: 0 0 auto; }
+.zoom-lbl { color: #cccccc; font-size: 12px; min-width: 42px; text-align: center; white-space: nowrap; flex: 0 0 auto; }
+.tbtn { background: #2d2d2d; border: 1px solid #3c3c3c; color: #cccccc; padding: 4px 10px; font-size: 12px; border-radius: 3px; cursor: pointer; white-space: nowrap; flex: 0 0 auto; }
 .tbtn:hover:not(:disabled) { background: #3c3c3c; }
 .tbtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .tbtn.on { background: #0e639c; color: #fff; border-color: #0e639c; }
