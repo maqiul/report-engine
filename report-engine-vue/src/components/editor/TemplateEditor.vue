@@ -982,6 +982,14 @@ function onKey(e: KeyboardEvent) {
   padding: 0 4px;
   font-family: 'Cascadia Code', 'Consolas', monospace;
   user-select: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.band:hover .band-label,
+.band.active .band-label {
+  opacity: 1;
 }
 
 .band.active .band-label {

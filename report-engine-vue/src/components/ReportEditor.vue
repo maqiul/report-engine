@@ -1,41 +1,47 @@
 <template>
   <div class="report-editor">
     <div class="editor-toolbar">
-      <button class="tbtn" @click="newTemplate" title="新建模板">📄 新建</button>
-      <button class="tbtn" @click="triggerOpen" title="打开 .rptx">📂 打开</button>
-      <button class="tbtn" @click="saveTemplate" title="保存为 .rptx">💾 保存</button>
-      <button class="tbtn" @click="toggleRecent" title="最近文件">🕘 最近</button>
-      <input ref="fileInput" type="file" accept=".rptx,.json,application/json" class="hidden-file" @change="onFilePicked" />
-      <span class="sep"></span>
-      <button class="tab" :class="{ active: mode === 'code' }" @click="mode = 'code'">代码</button>
-      <button class="tab" :class="{ active: mode === 'visual' }" @click="mode = 'visual'">可视化</button>
-      <button class="tab" :class="{ active: mode === 'preview' }" @click="mode = 'preview'">预览</button>
-      <span class="spacer"></span>
-      <button class="tbtn" :disabled="!currentElement" @click="handleCopy" title="复制 (Ctrl+C)">⧉ 复制</button>
-      <button class="tbtn" :disabled="!copied" @click="handlePaste" title="粘贴 (Ctrl+V)">📋 粘贴</button>
-      <button class="tbtn" :disabled="!currentElement" @click="handleCut" title="剪切 (Ctrl+X)">✂ 剪切</button>
-      <span class="sep"></span>
-      <button class="tbtn" :disabled="!currentElement" @click="alignLeft" title="左对齐">⇤</button>
-      <button class="tbtn" :disabled="!currentElement" @click="alignHCenter" title="水平居中">⇹</button>
-      <button class="tbtn" :disabled="!currentElement" @click="alignRight" title="右对齐">⇥</button>
-      <button class="tbtn" :disabled="!currentElement" @click="alignTop" title="顶对齐">⤒</button>
-      <button class="tbtn" :disabled="!currentElement" @click="alignVCenter" title="垂直居中">⇕</button>
-      <button class="tbtn" :disabled="!currentElement" @click="alignBottom" title="底对齐">⤓</button>
-      <span class="sep"></span>
-      <button class="tbtn" :disabled="selection.length < 2" @click="groupSelection" title="组合 (Ctrl+G)">⛓ 组合</button>
-      <button class="tbtn" :disabled="!hasGroup" @click="ungroupSelection" title="取消组合">⛓ 取消</button>
-      <button class="tbtn" :disabled="!currentElement" @click="toggleLock" title="锁定/解锁 (Ctrl+L)">🔒 锁定</button>
-      <button class="tbtn" :class="{ on: formatPainterActive }" @click="toggleFormatPainter" title="格式刷 (Ctrl+Shift+C)">🖌 格式刷</button>
-      <span class="sep"></span>
-      <button class="tbtn" @click="zoomOut" title="缩小">🔍−</button>
-      <span class="zoom-lbl">{{ Math.round(zoom * 100) }}%</span>
-      <button class="tbtn" @click="zoomIn" title="放大">🔍+</button>
-      <button class="tbtn" @click="zoomFit" title="适合">⤢</button>
-      <button class="tbtn" :class="{ on: showGrid }" @click="showGrid = !showGrid" title="网格开关">▦ 网格</button>
-      <button class="tbtn" @click="clearSelection" title="页面设置（纸张 / 方向 / 边距）">📐 页面</button>
-      <span class="sep"></span>
-      <button class="tbtn" :disabled="histIdx <= 0" @click="undo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
-      <button class="tbtn" :disabled="histIdx >= history.length - 1" @click="redo" title="重做 (Ctrl+Y)">↷ 重做</button>
+      <div class="tgroup" aria-label="文件">
+        <button class="tbtn" @click="newTemplate" title="新建模板">📄 新建</button>
+        <button class="tbtn" @click="triggerOpen" title="打开 .rptx">📂 打开</button>
+        <button class="tbtn" @click="saveTemplate" title="保存为 .rptx">💾 保存</button>
+        <button class="tbtn" @click="toggleRecent" title="最近文件">🕘 最近</button>
+        <input ref="fileInput" type="file" accept=".rptx,.json,application/json" class="hidden-file" @change="onFilePicked" />
+      </div>
+      <div class="tgroup" aria-label="模式">
+        <button class="tab" :class="{ active: mode === 'code' }" @click="mode = 'code'">代码</button>
+        <button class="tab" :class="{ active: mode === 'visual' }" @click="mode = 'visual'">可视化</button>
+        <button class="tab" :class="{ active: mode === 'preview' }" @click="mode = 'preview'">预览</button>
+      </div>
+      <div class="tgroup" aria-label="编辑">
+        <button class="tbtn" :disabled="histIdx <= 0" @click="undo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
+        <button class="tbtn" :disabled="histIdx >= history.length - 1" @click="redo" title="重做 (Ctrl+Y)">↷ 重做</button>
+        <button class="tbtn" :disabled="!currentElement" @click="handleCopy" title="复制 (Ctrl+C)">⧉ 复制</button>
+        <button class="tbtn" :disabled="!copied" @click="handlePaste" title="粘贴 (Ctrl+V)">📋 粘贴</button>
+        <button class="tbtn" :disabled="!currentElement" @click="handleCut" title="剪切 (Ctrl+X)">✂ 剪切</button>
+      </div>
+      <div class="tgroup" aria-label="对齐">
+        <button class="tbtn" :disabled="!currentElement" @click="alignLeft" title="左对齐">⇤</button>
+        <button class="tbtn" :disabled="!currentElement" @click="alignHCenter" title="水平居中">⇹</button>
+        <button class="tbtn" :disabled="!currentElement" @click="alignRight" title="右对齐">⇥</button>
+        <button class="tbtn" :disabled="!currentElement" @click="alignTop" title="顶对齐">⤒</button>
+        <button class="tbtn" :disabled="!currentElement" @click="alignVCenter" title="垂直居中">⇕</button>
+        <button class="tbtn" :disabled="!currentElement" @click="alignBottom" title="底对齐">⤓</button>
+      </div>
+      <div class="tgroup" aria-label="组合与锁定">
+        <button class="tbtn" :disabled="selection.length < 2" @click="groupSelection" title="组合 (Ctrl+G)">⛓ 组合</button>
+        <button class="tbtn" :disabled="!hasGroup" @click="ungroupSelection" title="取消组合">⛓ 取消</button>
+        <button class="tbtn" :disabled="!currentElement" @click="toggleLock" title="锁定/解锁 (Ctrl+L)">🔒 锁定</button>
+        <button class="tbtn" :class="{ on: formatPainterActive }" @click="toggleFormatPainter" title="格式刷 (Ctrl+Shift+C)">🖌 格式刷</button>
+      </div>
+      <div class="tgroup" aria-label="视图">
+        <button class="tbtn" @click="zoomOut" title="缩小">🔍−</button>
+        <span class="zoom-lbl">{{ Math.round(zoom * 100) }}%</span>
+        <button class="tbtn" @click="zoomIn" title="放大">🔍+</button>
+        <button class="tbtn" @click="zoomFit" title="适合">⤢</button>
+        <button class="tbtn" :class="{ on: showGrid }" @click="showGrid = !showGrid" title="网格开关">▦ 网格</button>
+        <button class="tbtn" @click="clearSelection" title="页面设置（纸张 / 方向 / 边距）">📐 页面</button>
+      </div>
     </div>
 
     <!-- 最近文件面板 -->
@@ -558,12 +564,11 @@ function onFormatPaint(bi: number, ei: number) {
 
 <style scoped>
 .report-editor { display: flex; flex-direction: column; height: 100%; position: relative; font-family: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-.editor-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; background: #1e1e1e; border-bottom: 1px solid #2d2d2d; align-items: center; }
+.editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #1e1e1e; border-bottom: 1px solid #2d2d2d; align-items: center; }
 .tab { background: transparent; border: none; color: #969696; padding: 6px 14px; cursor: pointer; font-size: 13px; border-radius: 3px; white-space: nowrap; flex: 0 0 auto; }
 .tab:hover { background: #2d2d2d; color: #cccccc; }
 .tab.active { background: #0e639c; color: #fff; }
-.spacer { flex: 1; }
-.sep { width: 1px; height: 18px; background: #3c3c3c; margin: 0 4px; flex: 0 0 auto; }
+.tgroup { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid #2d2d2d; border-radius: 4px; background: #252526; flex: 0 0 auto; }
 .zoom-lbl { color: #cccccc; font-size: 12px; min-width: 42px; text-align: center; white-space: nowrap; flex: 0 0 auto; }
 .tbtn { background: #2d2d2d; border: 1px solid #3c3c3c; color: #cccccc; padding: 4px 10px; font-size: 12px; border-radius: 3px; cursor: pointer; white-space: nowrap; flex: 0 0 auto; }
 .tbtn:hover:not(:disabled) { background: #3c3c3c; }
