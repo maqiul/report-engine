@@ -130,6 +130,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
+import '../styles/tokens.css'
 import PreviewCanvas from './editor/PreviewCanvas.vue'
 import Toolbox from './editor/Toolbox.vue'
 import BandTree from './editor/BandTree.vue'
@@ -602,17 +603,17 @@ function onFormatPaint(bi: number, ei: number) {
 .pane { flex: 1; overflow: hidden; }
 .code-pane { padding: 12px; background: #1e1e1e; }
 .code-editor { width: 100%; height: 100%; background: #1e1e1e; color: #d4d4d4; border: 1px solid #2d2d2d; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 13px; padding: 12px; resize: none; outline: none; box-sizing: border-box; }
-.visual-pane { display: grid; grid-template-columns: 220px 1fr 300px; background: #252526; }
-.visual-left { background: #252526; border-right: 1px solid #2d2d2d; overflow-y: auto; }
+.visual-pane { display: grid; grid-template-columns: 220px 1fr 300px; background: var(--panel-bg); }
+.visual-left { background: var(--panel-bg); border-right: 1px solid var(--border); overflow-y: auto; }
 .visual-center { background: #1e1e1e; overflow: auto; }
-.visual-right { background: #252526; border-left: 1px solid #2d2d2d; overflow-y: auto; }
+.visual-right { background: var(--panel-bg); border-left: 1px solid var(--border); overflow-y: auto; }
 .preview-pane { background: #fff; display: flex; }
-.pv-side { width: 300px; flex-shrink: 0; background: #252526; border-right: 1px solid #2d2d2d; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.pv-title { color: #cccccc; font-size: 12px; display: flex; align-items: center; gap: 6px; }
-.pv-badge { background: #0e639c; color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 8px; }
-.pv-data-input { flex: 1; min-height: 120px; background: #1e1e1e; color: #d4d4d4; border: 1px solid #3c3c3c; border-radius: 3px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 12px; padding: 8px; resize: none; outline: none; box-sizing: border-box; }
-.pv-data-input:focus { border-color: #0e639c; }
-.pv-err { color: #f48771; font-size: 11px; line-height: 1.5; }
-.pv-hint { color: #6a6a6a; font-size: 11px; line-height: 1.5; }
+.pv-side { width: 300px; flex-shrink: 0; background: var(--panel-bg); border-right: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pv-title { color: var(--fg); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.pv-badge { background: var(--accent); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+.pv-data-input { flex: 1; min-height: 120px; background: #fff; color: var(--fg); border: 1px solid var(--border-strong); border-radius: 3px; font-family: var(--mono); font-size: 12px; padding: 8px; resize: none; outline: none; box-sizing: border-box; }
+.pv-data-input:focus { border-color: var(--accent); }
+.pv-err { color: var(--danger); font-size: 11px; line-height: 1.5; }
+.pv-hint { color: var(--fg-muted); font-size: 11px; line-height: 1.5; }
 .pv-canvas { flex: 1; min-width: 0; }
 </style>

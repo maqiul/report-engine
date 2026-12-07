@@ -1,0 +1,15 @@
+/* 组件默认设计变量：宿主未定义时也能正常显示；宿主可用更高优先级覆盖 */
+.report-editor,
+.viewer {
+  --bg: #f3f3f3;
+  --bg-elev: #e7e7e7;
+  --panel-bg: #fafafa;
+  --border: #e0e0e0;
+  --border-strong: #c8c8c8;
+  --fg: #1f1f1f;
+  --fg-muted: #6b6b6b;
+  --accent: #2563eb;
+  --accent-soft: #e7f0ff;
+  --danger: #c33;
+  --mono: 'Cascadia Code', Consolas, monospace;
+}

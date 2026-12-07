@@ -91,6 +91,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, inject } from 'vue'
+import '../styles/tokens.css'
 import { getClient, downloadBlob } from '../index'
 import type { ReportClient } from '../index'
 import type { RenderResponse } from '../types'
