@@ -37,6 +37,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width - 40);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 40);
+
         BtnPrev.Content = ReportIcons.WithText("prev", "上一页");
         BtnNext.Content = ReportIcons.WithText("next", "下一页");
 

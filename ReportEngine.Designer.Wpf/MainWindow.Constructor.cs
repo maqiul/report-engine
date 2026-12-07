@@ -12,8 +12,9 @@ namespace ReportEngine.Designer.Wpf
         public MainWindow()
         {
             Title = "报表设计器";
-            Width = 1100;
-            Height = 720;
+            // 高 DPI 下按工作区（设备无关单位）收缩，避免窗口超出屏幕
+            Width = Math.Min(1100, SystemParameters.WorkArea.Width - 40);
+            Height = Math.Min(720, SystemParameters.WorkArea.Height - 40);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowState = WindowState.Normal;
             Background = new SolidColorBrush(Color.FromRgb(240, 240, 240));

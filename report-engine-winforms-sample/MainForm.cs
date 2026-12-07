@@ -36,19 +36,24 @@ public class MainForm : Form
 
     private readonly ReportViewerControl _viewer = new();
     private readonly TextBox _txtStatus = new();
-    private readonly Button _btnLoad = MakeButton("1. 加载模板 + 渲染预览", 44);
-    private readonly Button _btnEditTitle = MakeButton("2. 替换标题后重新渲染", 84);
-    private readonly Button _btnSaveJson = MakeButton("3. 保存当前模板为 JSON", 124);
-    private readonly Button _btnExportPdf = MakeButton("4. 导出 PDF", 164);
-    private readonly Button _btnExportExcel = MakeButton("5. 导出 Excel", 204);
-    private readonly Button _btnBatchPreview = MakeButton("6. 批量预览 (mail-merge)", 244);
-    private readonly Button _btnBatchPdf = MakeButton("7. 批量导出 PDF", 284);
-    private readonly Button _btnBatchExcel = MakeButton("8. 批量导出 Excel", 324);
+    private readonly Button _btnLoad = MakeButton("1. 加载模板 + 渲染预览");
+    private readonly Button _btnEditTitle = MakeButton("2. 替换标题后重新渲染");
+    private readonly Button _btnSaveJson = MakeButton("3. 保存当前模板为 JSON");
+    private readonly Button _btnExportPdf = MakeButton("4. 导出 PDF");
+    private readonly Button _btnExportExcel = MakeButton("5. 导出 Excel");
+    private readonly Button _btnBatchPreview = MakeButton("6. 批量预览 (mail-merge)");
+    private readonly Button _btnBatchPdf = MakeButton("7. 批量导出 PDF");
+    private readonly Button _btnBatchExcel = MakeButton("8. 批量导出 Excel");
 
     public MainForm()
     {
         Text = "ReportEngine WinForms Sample - 模板读取/替换/预览/导出";
-        ClientSize = new Size(1100, 720);
+        // 布局常量按 96 DPI 设计，进程 DPI 感知后统一乘缩放系数，避免高 DPI 下窗口过大或过小
+        float s = DeviceDpi / 96f;
+        int S(int v) => (int)Math.Round(v * s);
+
+        var work = Screen.PrimaryScreen!.WorkingArea;
+        ClientSize = new Size(Math.Min(S(1100), work.Width - S(40)), Math.Min(S(720), work.Height - S(40)));
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Microsoft YaHei UI", 9f);
 
@@ -60,8 +65,8 @@ public class MainForm : Form
         var left = new Panel
         {
             Dock = DockStyle.Left,
-            Width = 340,
-            Padding = new Padding(14),
+            Width = S(340),
+            Padding = new Padding(S(14)),
             BackColor = Color.FromArgb(245, 245, 245)
         };
 
@@ -69,14 +74,14 @@ public class MainForm : Form
         {
             Text = "ReportEngine WinForms Sample",
             Font = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold),
-            Location = new Point(14, 12),
+            Location = new Point(S(14), S(10)),
             AutoSize = true
         };
         var lblHint = new Label
         {
             Text = "演示：模板读取 + 替换 + 预览 + 导出",
             ForeColor = Color.DimGray,
-            Location = new Point(14, 26),
+            Location = new Point(S(14), S(32)),
             AutoSize = true
         };
 
@@ -86,6 +91,13 @@ public class MainForm : Form
         _btnExportExcel.Enabled = false;
         _btnBatchPdf.Enabled = false;
         _btnBatchExcel.Enabled = false;
+
+        Button[] buttons = { _btnLoad, _btnEditTitle, _btnSaveJson, _btnExportPdf, _btnExportExcel, _btnBatchPreview, _btnBatchPdf, _btnBatchExcel };
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            buttons[i].Location = new Point(S(14), S(52 + i * 40));
+            buttons[i].Size = new Size(S(312), S(32));
+        }
 
         _btnLoad.Click += async (_, __) => await LoadAndRenderAsync();
         _btnEditTitle.Click += async (_, __) => await EditTitleAndRenderAsync();
@@ -100,11 +112,11 @@ public class MainForm : Form
         {
             Text = "状态",
             Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold),
-            Location = new Point(14, 372),
+            Location = new Point(S(14), S(378)),
             AutoSize = true
         };
-        _txtStatus.Location = new Point(14, 392);
-        _txtStatus.Size = new Size(312, 314);
+        _txtStatus.Location = new Point(S(14), S(398));
+        _txtStatus.Size = new Size(S(312), S(306));
         _txtStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         _txtStatus.Multiline = true;
         _txtStatus.ReadOnly = true;
@@ -135,13 +147,11 @@ public class MainForm : Form
         Load += async (_, __) => await LoadAndRenderAsync();
     }
 
-    private static Button MakeButton(string text, int y)
+    private static Button MakeButton(string text)
     {
         return new Button
         {
             Text = text,
-            Location = new Point(14, y),
-            Size = new Size(312, 32),
             FlatStyle = FlatStyle.System
         };
     }

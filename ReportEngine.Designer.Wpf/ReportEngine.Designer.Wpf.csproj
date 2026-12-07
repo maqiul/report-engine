@@ -7,6 +7,8 @@
     <AssemblyName>ReportDesignerWpf</AssemblyName>
     <ApplicationIcon>Assets\report-engine.ico</ApplicationIcon>
     <UseWPF Condition="'$(TargetFramework)' == 'net8.0-windows'">true</UseWPF>
+    <!-- net462 的 WPF 不支持 PerMonitorV2，仅 net8 启用 DPI 感知 -->
+    <ApplicationManifest Condition="'$(TargetFramework)' == 'net8.0-windows'">app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>

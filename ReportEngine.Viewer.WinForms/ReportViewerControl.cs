@@ -184,9 +184,22 @@ namespace ReportEngine.Viewer.WinForms
         public void FitWidth()
         {
             if (_report == null) return;
-            float availW = _pagePanel.ClientSize.Width - 40;
-            float pageW = (float)(_report.PageWidth * 96.0 / 25.4);
+            // 页面物理尺寸随 DPI 放大；字号走点值（GDI 已按 DPI 换算），所以单独传逻辑 ppm
+            float dpiScale = DpiScale;
+            float availW = _pagePanel.ClientSize.Width - 40 * dpiScale;
+            float pageW = (float)(_report.PageWidth * 96.0 / 25.4) * dpiScale;
             if (pageW > 0) Zoom = availW / pageW;
+        }
+
+        private float DpiScale
+        {
+            get
+            {
+                using (var g = CreateGraphics())
+                {
+                    return g.DpiX / 96f;
+                }
+            }
         }
 
         private void UpdatePageLabel()
@@ -203,14 +216,15 @@ namespace ReportEngine.Viewer.WinForms
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            float ppm = (float)(96.0 / 25.4) * _zoom;
-            float pageW = (float)(_report.PageWidth * ppm / (96.0 / 25.4)) * (96f / 96f);
-            // 简化：
-            pageW = (float)(_report.PageWidth * ppm);
+            float dpiScale = g.DpiX / 96f;
+            float lpm = (float)(96.0 / 25.4) * _zoom;
+            float ppm = lpm * dpiScale;
+            float pageW = (float)(_report.PageWidth * ppm);
             float pageH = (float)(_report.PageHeight * ppm);
 
-            float ox = Math.Max(10, (_pagePanel.ClientSize.Width - pageW) / 2);
-            float oy = 10;
+            float margin = 10 * dpiScale;
+            float ox = Math.Max(margin, (_pagePanel.ClientSize.Width - pageW) / 2);
+            float oy = margin;
 
             // 页面白底 + 阴影
             g.FillRectangle(Brushes.DarkGray, ox + 3, oy + 3, pageW, pageH);
@@ -220,13 +234,13 @@ namespace ReportEngine.Viewer.WinForms
             // 元素
             foreach (var el in page.Elements)
             {
-                DrawElement(g, el, ox, oy, ppm);
+                DrawElement(g, el, ox, oy, ppm, lpm);
             }
 
-            _pagePanel.AutoScrollMinSize = new Size((int)(pageW + 40), (int)(pageH + 40));
+            _pagePanel.AutoScrollMinSize = new Size((int)(pageW + 40 * dpiScale), (int)(pageH + 40 * dpiScale));
         }
 
-        private static void DrawElement(Graphics g, RenderedElement el, float ox, float oy, float ppm)
+        private static void DrawElement(Graphics g, RenderedElement el, float ox, float oy, float ppm, float fontPpm)
         {
             float x = ox + (float)(el.X * ppm);
             float y = oy + (float)(el.Y * ppm);
@@ -252,7 +266,7 @@ namespace ReportEngine.Viewer.WinForms
                     if (t.Font.Bold) fs |= FontStyle.Bold;
                     if (t.Font.Italic) fs |= FontStyle.Italic;
                     if (t.Font.Underline) fs |= FontStyle.Underline;
-                    using (var font = new Font(t.Font.Family, (float)(t.Font.Size * ppm / (96.0 / 25.4) * 0.75), fs))
+                    using (var font = new Font(t.Font.Family, (float)(t.Font.Size * fontPpm / (96.0 / 25.4) * 0.75), fs))
                     {
                         var color = Color.Black;
                         if (!string.IsNullOrEmpty(t.Font.Color))
@@ -323,7 +337,7 @@ namespace ReportEngine.Viewer.WinForms
                 var page = _report.Pages[printPage];
                 float ppm = e2.Graphics.DpiX / 25.4f;
                 foreach (var el in page.Elements)
-                    DrawElement(e2.Graphics, el, (float)(e2.MarginBounds.Left), (float)(e2.MarginBounds.Top), ppm);
+                    DrawElement(e2.Graphics, el, (float)(e2.MarginBounds.Left), (float)(e2.MarginBounds.Top), ppm, ppm);
                 printPage++;
                 e2.HasMorePages = printPage < _report.Pages.Count;
             };
