@@ -216,22 +216,28 @@ internal sealed class CanvasRenderer
                 CanvasRenderContext.CanvasPadding + pageW, CanvasRenderContext.CanvasPadding + pageH - mb, Colors.LightBlue);
         }
 
-        // 渲染 Bands
-        double currentY = CanvasRenderContext.CanvasPadding;
+        // 渲染 Bands（元素 x/y 是内容区坐标，起点需落在页面边距内，与渲染结果一致）
+        double mmPx = CanvasRenderContext.PixelsPerMm * z;
+        double contentLeftPx = CanvasRenderContext.ContentLeftMm(template) * mmPx;
+        double contentTopPx = CanvasRenderContext.ContentTopMm(template) * mmPx;
+        double contentWidth = Math.Max(1, pageW - contentLeftPx - CanvasRenderContext.ContentRightMm(template) * mmPx);
+        double contentX = CanvasRenderContext.CanvasPadding + contentLeftPx;
+
+        double currentY = CanvasRenderContext.CanvasPadding + contentTopPx;
         foreach (var band in template.Bands)
         {
-            double bandH = band.Height * CanvasRenderContext.PixelsPerMm * z;
-            var bandRect = new Rect(CanvasRenderContext.CanvasPadding, currentY, pageW, bandH);
+            double bandH = band.Height * mmPx;
+            var bandRect = new Rect(contentX, currentY, contentWidth, bandH);
             DrawBand(band, bandRect, z, selectedBand, selectedSet);
 
             // Band 底部调整手柄
             var handle = new Rectangle
             {
-                Width = pageW, Height = 5,
+                Width = contentWidth, Height = 5,
                 Fill = Brushes.Transparent, Cursor = Cursors.SizeNS,
                 Tag = band,
             };
-            Canvas.SetLeft(handle, CanvasRenderContext.CanvasPadding);
+            Canvas.SetLeft(handle, contentX);
             Canvas.SetTop(handle, currentY + bandH - 2);
             _canvas.Children.Add(handle);
 

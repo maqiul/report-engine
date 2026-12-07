@@ -23,7 +23,8 @@ public static class HitTester
         if (template == null) return (null, null);
 
         double mmPx = pixelsPerMm * zoom;
-        double currentY = canvasPadding;
+        double originX = canvasPadding + CanvasRenderContext.ContentLeftMm(template) * mmPx;
+        double currentY = canvasPadding + CanvasRenderContext.ContentTopMm(template) * mmPx;
         foreach (var band in template.Bands)
         {
             double bandH = band.Height * mmPx;
@@ -35,7 +36,7 @@ public static class HitTester
                 for (int i = band.Elements.Count - 1; i >= 0; i--)
                 {
                     var el = band.Elements[i];
-                    double ex = canvasPadding + el.X * mmPx;
+                    double ex = originX + el.X * mmPx;
                     double ey = bandTop + el.Y * mmPx;
                     double ew = el.Width * mmPx;
                     double eh = el.Height * mmPx;

@@ -19,6 +19,14 @@
           @click="onCanvasClick"
           @mousedown="onCanvasMouseDown"
         >
+          <!-- 页面边距虚线 -->
+          <template v-if="!isMultiUp">
+            <div class="margin-line v" :style="{ left: contentLeftPx + 'px' }"></div>
+            <div class="margin-line v" :style="{ left: pageWidthPx - contentRightPx + 'px' }"></div>
+            <div class="margin-line h" :style="{ top: contentTopPx + 'px' }"></div>
+            <div class="margin-line h" :style="{ top: pageHeightPx - contentBottomPx + 'px' }"></div>
+          </template>
+
           <!-- 吸附辅助线 -->
           <div
             v-for="(g, gi) in guides"
@@ -183,11 +191,28 @@ const MM_TO_PX = 3.7795
 const pageWidthPx = computed(() => Number(props.template?.page?.width || 210) * Number(MM_TO_PX) * Number(props.zoom) * 0.5)
 const pageHeightPx = computed(() => Number(props.template?.page?.height || 297) * Number(MM_TO_PX) * Number(props.zoom) * 0.5)
 
+// 多联打印按零边距的单联模板排版，设计画布同样不套边距
+const isMultiUp = computed(() => {
+  const mu = props.template?.page?.multiUp
+  return !!mu && Number(mu.count) > 1
+})
+const pageMargin = computed(() => props.template?.page?.margin || {})
+const marginLeftMm = computed(() => (isMultiUp.value ? 0 : Number(pageMargin.value.left || 0)))
+const marginRightMm = computed(() => (isMultiUp.value ? 0 : Number(pageMargin.value.right || 0)))
+const marginTopMm = computed(() => (isMultiUp.value ? 0 : Number(pageMargin.value.top || 0)))
+const marginBottomMm = computed(() => (isMultiUp.value ? 0 : Number(pageMargin.value.bottom || 0)))
+
+// 内容区原点（像素，相对页面左上角）：元素 x/y 是内容区坐标
+const contentLeftPx = computed(() => marginLeftMm.value * unitPx.value)
+const contentRightPx = computed(() => marginRightMm.value * unitPx.value)
+const contentTopPx = computed(() => marginTopMm.value * unitPx.value)
+const contentBottomPx = computed(() => marginBottomMm.value * unitPx.value)
+
 // 预计算所有 band 的样式（避免模板里函数调用类型推断问题）
 const bandStyles = computed(() => {
   const result: Array<{ top: number; height: number; background: string }> = []
   if (!props.template?.bands) return result
-  let offset = 0
+  let offset = contentTopPx.value
   for (const band of props.template.bands) {
     const h = Number(band?.height || 0) * Number(MM_TO_PX) * Number(props.zoom) * 0.5
     result.push({
@@ -297,7 +322,13 @@ function n(v: any, d: number): number { const x = Number(v); return isNaN(x) ? d
 
 function getBandStyle(bi: number): Record<string, string> {
   const s = bandStyles.value[bi] || { top: 0, height: 0, background: 'transparent' }
-  return { top: String(s.top) + 'px', height: String(s.height) + 'px', background: s.background }
+  return {
+    top: String(s.top) + 'px',
+    height: String(s.height) + 'px',
+    left: String(contentLeftPx.value) + 'px',
+    right: String(contentRightPx.value) + 'px',
+    background: s.background
+  }
 }
 
 function getElementBox(bi: number, ei: number): Record<string, string> {
@@ -449,11 +480,11 @@ function onMarqueeUp() {
   const picked: string[] = []
   const bands = props.template?.bands || []
   for (let bi = 0; bi < bands.length; bi++) {
-    const bandTop = bandOffsetPx(bi)
+    const bandTop = contentTopPx.value + bandOffsetPx(bi)
     const els = bands[bi]?.elements || []
     for (let ei = 0; ei < els.length; ei++) {
       const el = els[ei]
-      const ex = Number(el.x || 0) * u
+      const ex = contentLeftPx.value + Number(el.x || 0) * u
       const ey = bandTop + Number(el.y || 0) * u
       const ew = Number(el.width || 0) * u
       const eh = Number(el.height || 0) * u
@@ -707,16 +738,14 @@ function computeSnap(bi: number, ei: number, nx: number, ny: number) {
   const band = props.template?.bands?.[bi]
   const els = band?.elements || []
   const pageW = Number(props.template?.page?.width || 210)
-  const margin = props.template?.page?.margin || {}
   const self = els[ei] || {}
   const w = Number(self.width || 0)
   const h = Number(self.height || 0)
 
-  const xCands: number[] = [0, pageW]
-  if (margin.left !== undefined) xCands.push(Number(margin.left))
-  if (margin.right !== undefined) xCands.push(pageW - Number(margin.right))
+  // 候选点与元素坐标同处内容区（mm）；辅助线再换算回页面像素
+  const contentW = pageW - marginLeftMm.value - marginRightMm.value
+  const xCands: number[] = [0, contentW]
   const yCands: number[] = [0]
-  if (margin.top !== undefined) yCands.push(Number(margin.top))
   for (let i = 0; i < els.length; i++) {
     if (i === ei) continue
     const e2 = els[i]
@@ -732,11 +761,11 @@ function computeSnap(bi: number, ei: number, nx: number, ny: number) {
   let fx = nx, fy = ny
   if (rx.guide !== null && rx.dist <= threshPx) {
     fx = rx.v
-    out.push({ type: 'v', pos: rx.guide * u })
+    out.push({ type: 'v', pos: contentLeftPx.value + rx.guide * u })
   }
   if (ry.guide !== null && ry.dist <= threshPx) {
     fy = ry.v
-    out.push({ type: 'h', pos: bandOffsetPx(bi) + ry.guide * u })
+    out.push({ type: 'h', pos: contentTopPx.value + bandOffsetPx(bi) + ry.guide * u })
   }
   guides.value = out
   return { x: fx, y: fy }
@@ -1100,9 +1129,17 @@ function onKey(e: KeyboardEvent) {
   background: #f59e0b;
   pointer-events: none;
   z-index: 20;
-}
-.snap-guide.v { top: 0; bottom: 0; width: 1px; }
+}.snap-guide.v { top: 0; bottom: 0; width: 1px; }
 .snap-guide.h { left: 0; right: 0; height: 1px; }
+
+.margin-line {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  border: 0 dashed #93c5fd;
+}
+.margin-line.v { top: 0; bottom: 0; border-left-width: 1px; }
+.margin-line.h { left: 0; right: 0; border-top-width: 1px; }
 
 .marquee {
   position: absolute;

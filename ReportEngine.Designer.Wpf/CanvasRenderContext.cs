@@ -17,6 +17,20 @@ internal sealed class CanvasRenderContext
     /// <summary>画布四周留白（像素）。与 MainWindow 原 CanvasPadding 常量保持一致，避免拆分时偏移。</summary>
     public const double CanvasPadding = 30.0;
 
+    /// <summary>多联打印时渲染按零边距的单联模板排版，设计画布同样不套边距。</summary>
+    public static bool IsMultiUp(ReportTemplate template)
+        => template.Page.MultiUp != null && template.Page.MultiUp.Count > 1;
+
+    /// <summary>内容区原点（mm，相对页面左上角）。元素 x/y 是内容区坐标，画布与命中测试都要加这个偏移。</summary>
+    public static double ContentLeftMm(ReportTemplate template)
+        => IsMultiUp(template) ? 0 : template.Page.Margin.Left;
+
+    public static double ContentTopMm(ReportTemplate template)
+        => IsMultiUp(template) ? 0 : template.Page.Margin.Top;
+
+    public static double ContentRightMm(ReportTemplate template)
+        => IsMultiUp(template) ? 0 : template.Page.Margin.Right;
+
     public ReportTemplate Template { get; }
     public double Zoom { get; }
     public double GridSpacingMm { get; }

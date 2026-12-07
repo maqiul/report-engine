@@ -25,7 +25,7 @@ public static class BandHitTester
         if (template.Bands.Count == 0) return (null, 0);
 
         double mmPx = pixelsPerMm * zoom;
-        double bandY = canvasPadding;
+        double bandY = canvasPadding + CanvasRenderContext.ContentTopMm(template) * mmPx;
         foreach (var band in template.Bands)
         {
             double bh = band.Height * mmPx;

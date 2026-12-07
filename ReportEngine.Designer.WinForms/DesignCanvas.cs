@@ -98,11 +98,28 @@ namespace ReportEngine.Designer.WinForms
         {
             if (_template == null) { AutoScrollMinSize = new Size(800, 600); return; }
             int w = (int)(_template.Page.Width * PixelsPerMm) + 60;
-            double totalMm = 0;
+            double totalMm = ContentTopMm + ContentBottomMm;
             foreach (var b in _template.Bands) totalMm += b.Height;
             int h = (int)(totalMm * PixelsPerMm) + 80;
             AutoScrollMinSize = new Size(Math.Max(w, 600), Math.Max(h, 400));
         }
+
+        // ============================== 内容区（页面边距内） ==============================
+
+        private const float OriginPadding = 20f;
+
+        /// <summary>多联打印时渲染按零边距的单联模板排版，设计画布同样不套边距。</summary>
+        private bool IsMultiUp => _template?.Page.MultiUp != null && _template.Page.MultiUp.Count > 1;
+
+        private double ContentLeftMm => IsMultiUp ? 0 : _template?.Page.Margin.Left ?? 0;
+        private double ContentTopMm => IsMultiUp ? 0 : _template?.Page.Margin.Top ?? 0;
+        private double ContentRightMm => IsMultiUp ? 0 : _template?.Page.Margin.Right ?? 0;
+        private double ContentBottomMm => IsMultiUp ? 0 : _template?.Page.Margin.Bottom ?? 0;
+
+        private float ContentOriginX => OriginPadding + (float)(ContentLeftMm * PixelsPerMm);
+        private float ContentOriginY => OriginPadding + (float)(ContentTopMm * PixelsPerMm);
+        private float ContentWidthPx => Math.Max(1f, (float)((_template?.Page.Width ?? 0) * PixelsPerMm)
+            - (float)((ContentLeftMm + ContentRightMm) * PixelsPerMm));
 
         // ============================== 吸附 ==============================
 
@@ -163,39 +180,61 @@ namespace ReportEngine.Designer.WinForms
             }
 
             float pageW = (float)(_template.Page.Width * PixelsPerMm);
-            float originX = 20;
-            float currentY = 20;
+            float pageH = (float)(_template.Page.Height * PixelsPerMm);
+            float originX = OriginPadding;
+            float originY = OriginPadding;
+
+            // 页面底
+            using (var pageBrush = new SolidBrush(Color.White))
+                g.FillRectangle(pageBrush, originX, originY, pageW, pageH);
+            using (var pagePen = new Pen(Color.Gray))
+                g.DrawRectangle(pagePen, originX, originY, pageW, pageH);
 
             // 网格
             if (ShowGrid && GridSnapMm > 0)
             {
-                DrawGrid(g, originX, currentY, pageW);
+                DrawGrid(g, originX, originY, pageW, pageH);
             }
 
+            // 边距虚线
+            if (!IsMultiUp)
+            {
+                float ml = (float)(_template.Page.Margin.Left * PixelsPerMm);
+                float mr = (float)(_template.Page.Margin.Right * PixelsPerMm);
+                float mt = (float)(_template.Page.Margin.Top * PixelsPerMm);
+                float mb = (float)(_template.Page.Margin.Bottom * PixelsPerMm);
+                using (var pen = new Pen(Color.LightBlue) { DashStyle = DashStyle.Dash })
+                {
+                    g.DrawLine(pen, originX + ml, originY, originX + ml, originY + pageH);
+                    g.DrawLine(pen, originX + pageW - mr, originY, originX + pageW - mr, originY + pageH);
+                    g.DrawLine(pen, originX, originY + mt, originX + pageW, originY + mt);
+                    g.DrawLine(pen, originX, originY + pageH - mb, originX + pageW, originY + pageH - mb);
+                }
+            }
+
+            // Bands 落在内容区（元素 x/y 是内容区坐标，与渲染结果一致）
+            float contentX = ContentOriginX;
+            float contentW = ContentWidthPx;
+            float currentY = ContentOriginY;
             foreach (var band in _template.Bands)
             {
                 float bandH = (float)(band.Height * PixelsPerMm);
-                var bandRect = new RectangleF(originX, currentY, pageW, bandH);
+                var bandRect = new RectangleF(contentX, currentY, contentW, bandH);
                 DrawBand(g, band, bandRect);
                 currentY += bandH;
             }
         }
 
-        private void DrawGrid(Graphics g, float ox, float oy, float pageW)
+        private void DrawGrid(Graphics g, float ox, float oy, float pageW, float pageH)
         {
-            if (_template == null) return;
-            double totalH = 0;
-            foreach (var b in _template.Bands) totalH += b.Height;
-            float pageH = (float)(totalH * PixelsPerMm);
-
             float step = (float)(GridSnapMm * PixelsPerMm);
             if (step < 4) return; // 太密不画
 
             using (var pen = new Pen(Color.FromArgb(40, 100, 100, 100), 0.5f))
             {
-                for (float x = ox; x <= ox + pageW; x += step)
+                for (float x = ox + step; x < ox + pageW; x += step)
                     g.DrawLine(pen, x, oy, x, oy + pageH);
-                for (float y = oy; y <= oy + pageH; y += step)
+                for (float y = oy + step; y < oy + pageH; y += step)
                     g.DrawLine(pen, ox, y, ox + pageW, y);
             }
         }
@@ -560,9 +599,8 @@ namespace ReportEngine.Designer.WinForms
         private RectangleF? GetElementScreenRect(ReportElement el)
         {
             if (_template == null) return null;
-            float pageW = (float)(_template.Page.Width * PixelsPerMm);
-            float originX = 20;
-            float currentY = 20;
+            float originX = ContentOriginX;
+            float currentY = ContentOriginY;
             foreach (var band in _template.Bands)
             {
                 float bandH = (float)(band.Height * PixelsPerMm);
@@ -583,14 +621,14 @@ namespace ReportEngine.Designer.WinForms
         {
             if (_template == null) return (null, null, RectangleF.Empty, RectangleF.Empty);
             var pt = new PointF(p.X - AutoScrollPosition.X, p.Y - AutoScrollPosition.Y);
-            float pageW = (float)(_template.Page.Width * PixelsPerMm);
-            float originX = 20;
-            float currentY = 20;
+            float originX = ContentOriginX;
+            float contentW = ContentWidthPx;
+            float currentY = ContentOriginY;
 
             foreach (var band in _template.Bands)
             {
                 float bandH = (float)(band.Height * PixelsPerMm);
-                var bandRect = new RectangleF(originX, currentY, pageW, bandH);
+                var bandRect = new RectangleF(originX, currentY, contentW, bandH);
 
                 for (int i = band.Elements.Count - 1; i >= 0; i--)
                 {

@@ -142,7 +142,9 @@ private void OnCanvasMouseMove(object sender, MouseEventArgs e)
                 excludedElements: _selectedElements,
                 vGuides: _vGuides, hGuides: _hGuides,
                 snapThresholdMm: SnapThresholdMm,
-                snapLinesX: _snapLinesX, snapLinesY: _snapLinesY);
+                snapLinesX: _snapLinesX, snapLinesY: _snapLinesY,
+                contentLeftMm: _template == null ? 0 : CanvasRenderContext.ContentLeftMm(_template),
+                contentTopMm: _template == null ? 0 : CanvasRenderContext.ContentTopMm(_template));
         }
         _canvasRenderer.Render(CanvasRenderContextFactory.Build(_template, _zoom, _gridSpacingMm, _showGrid, _gridColor, _vGuides, _hGuides, _snapLinesX, _snapLinesY), _selectedElements, _selectedBand);
     }

@@ -36,7 +36,8 @@ internal static class ElementMover
         IEnumerable<ReportElement> excludedElements,
         List<double> vGuides, List<double> hGuides,
         double snapThresholdMm,
-        List<double> snapLinesX, List<double> snapLinesY)
+        List<double> snapLinesX, List<double> snapLinesY,
+        double contentLeftMm = 0, double contentTopMm = 0)
     {
         double newX = System.Math.Max(0, startX + dx);
         double newY = System.Math.Max(0, startY + dy);
@@ -45,7 +46,8 @@ internal static class ElementMover
             SnapHelper.Snap(ref newX, ref newY, element.Width, element.Height, band,
                 excludedElements: new[] { element }.Concat(excludedElements).Distinct(),
                 vGuides: vGuides, hGuides: hGuides, snapThresholdMm: snapThresholdMm,
-                snapLinesX: snapLinesX, snapLinesY: snapLinesY);
+                snapLinesX: snapLinesX, snapLinesY: snapLinesY,
+                contentLeftMm: contentLeftMm, contentTopMm: contentTopMm);
         }
         element.X = System.Math.Round(newX * 2) / 2;
         element.Y = System.Math.Round(newY * 2) / 2;

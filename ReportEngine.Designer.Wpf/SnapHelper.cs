@@ -27,6 +27,8 @@ public static class SnapHelper
     /// <param name="snapThresholdMm">吸附容差 (mm)</param>
     /// <param name="snapLinesX">输出: X 方向吸附命中的参考线</param>
     /// <param name="snapLinesY">输出: Y 方向吸附命中的参考线</param>
+    /// <param name="contentLeftMm">内容区原点 X (mm)。参考线是页面坐标，元素是内容区坐标，需换算</param>
+    /// <param name="contentTopMm">内容区原点 Y (mm)</param>
     public static void Snap(
         ref double x,
         ref double y,
@@ -38,7 +40,9 @@ public static class SnapHelper
         IEnumerable<double> hGuides,
         double snapThresholdMm,
         List<double> snapLinesX,
-        List<double> snapLinesY)
+        List<double> snapLinesY,
+        double contentLeftMm = 0,
+        double contentTopMm = 0)
     {
         var excluded = new HashSet<ReportElement>(excludedElements ?? Enumerable.Empty<ReportElement>());
 
@@ -57,8 +61,8 @@ public static class SnapHelper
             ySnaps.Add(other.Y + other.Height);
         }
 
-        if (vGuides != null) foreach (var g in vGuides) xSnaps.Add(g);
-        if (hGuides != null) foreach (var g in hGuides) ySnaps.Add(g);
+        if (vGuides != null) foreach (var g in vGuides) xSnaps.Add(g - contentLeftMm);
+        if (hGuides != null) foreach (var g in hGuides) ySnaps.Add(g - contentTopMm);
 
         // 当前元素的3个吸附点
         double[] myXs = { x, x + w / 2, x + w };
@@ -81,7 +85,7 @@ public static class SnapHelper
         if (bestDx != double.MaxValue)
         {
             x -= bestDx;
-            snapLinesX.Add(snapX);
+            snapLinesX.Add(snapX + contentLeftMm);
         }
 
         double bestDy = double.MaxValue;
@@ -101,7 +105,7 @@ public static class SnapHelper
         if (bestDy != double.MaxValue)
         {
             y -= bestDy;
-            snapLinesY.Add(snapY);
+            snapLinesY.Add(snapY + contentTopMm);
         }
     }
 }

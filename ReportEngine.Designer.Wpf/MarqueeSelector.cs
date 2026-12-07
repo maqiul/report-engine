@@ -24,8 +24,8 @@ internal static class MarqueeSelector
         var result = new List<(ReportElement, Band)>();
         if (template == null) return result;
         double mmPx = pixelsPerMm * zoom;
-        double mx = System.Math.Min(endPos.X, dragStart.X) - canvasPadding;
-        double my = System.Math.Min(endPos.Y, dragStart.Y) - canvasPadding;
+        double mx = System.Math.Min(endPos.X, dragStart.X) - canvasPadding - CanvasRenderContext.ContentLeftMm(template) * mmPx;
+        double my = System.Math.Min(endPos.Y, dragStart.Y) - canvasPadding - CanvasRenderContext.ContentTopMm(template) * mmPx;
         double mw = System.Math.Abs(endPos.X - dragStart.X);
         double mh = System.Math.Abs(endPos.Y - dragStart.Y);
         var rect = new Rect(mx / mmPx, my / mmPx, mw / mmPx, mh / mmPx);

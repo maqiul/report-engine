@@ -111,12 +111,16 @@ internal sealed class PreviewRenderer
         }
         else
         {
-            // 单联：直接堆叠 Bands
-            double bandY = pad;
+            // 单联：直接堆叠 Bands（落在页面边距内，与渲染结果一致）
+            double mmPx = CanvasRenderContext.PixelsPerMm * z;
+            double contentX = pad + CanvasRenderContext.ContentLeftMm(template) * mmPx;
+            double contentW = Math.Max(1, pageW - (CanvasRenderContext.ContentLeftMm(template)
+                + CanvasRenderContext.ContentRightMm(template)) * mmPx);
+            double bandY = pad + CanvasRenderContext.ContentTopMm(template) * mmPx;
             foreach (var band in template.Bands)
             {
-                double bh = band.Height * CanvasRenderContext.PixelsPerMm * z;
-                var bandRect = new Rect(pad, bandY, pageW, bh);
+                double bh = band.Height * mmPx;
+                var bandRect = new Rect(contentX, bandY, contentW, bh);
                 DrawPreviewBand(band, bandRect, z, previewData);
                 bandY += bh;
             }

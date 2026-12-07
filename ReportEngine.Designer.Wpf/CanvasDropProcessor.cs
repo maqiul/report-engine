@@ -47,7 +47,7 @@ internal static class CanvasDropProcessor
         var (targetBand, relY) = FindBandAtY(template, pos.X, pos.Y, zoom, canvasPadding, pixelsPerMm);
         if (targetBand == null) return null;
 
-        double relX = (pos.X - canvasPadding) / mmPx;
+        double relX = (pos.X - canvasPadding) / mmPx - CanvasRenderContext.ContentLeftMm(template);
 
         ReportElement? newEl = typeName switch
         {
