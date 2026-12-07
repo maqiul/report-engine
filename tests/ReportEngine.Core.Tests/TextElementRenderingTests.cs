@@ -107,11 +107,12 @@ public class TextElementRenderingTests
             BackgroundColor = "#FFFF00",
             Border = new BorderDef { Style = BorderStyle.Solid, Width = 1, Color = "#000000" },
         };
-        var result = await NewRenderer().RenderAsync(MakeTemplate(t), OneRow());
+        var template = MakeTemplate(t);
+        var result = await NewRenderer().RenderAsync(template, OneRow());
         var rendered = result.Pages[0].Elements.OfType<RenderedTextElement>().Single();
         Assert.Equal("Hello", rendered.Text);
-        Assert.Equal(5, rendered.X, 1);
-        Assert.Equal(10, rendered.Y, 1);
+        Assert.Equal(5 + template.Page.Margin.Left, rendered.X, 1);
+        Assert.Equal(10 + template.Page.Margin.Top, rendered.Y, 1);
         Assert.Equal(TextAlignment.Right, rendered.Alignment);
         Assert.Equal("Arial", rendered.Font.Family);
         Assert.Equal(12, rendered.Font.Size, 1);

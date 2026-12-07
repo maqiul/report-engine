@@ -222,8 +222,8 @@ public class ReportRendererBoundaryTests
         var page = result.Pages[0];
         var textEl = page.Elements.Find(e => e is RenderedTextElement);
         Assert.NotNull(textEl);
-        Assert.Equal(10, textEl.X);
-        Assert.Equal(5, textEl.Y);
+        Assert.Equal(10 + template.Page.Margin.Left, textEl.X);
+        Assert.Equal(5 + template.Page.Margin.Top, textEl.Y);
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public class ReportRendererBoundaryTests
 
         var imgEl = result.Pages[0].Elements.Find(e => e is RenderedImageElement);
         Assert.NotNull(imgEl);
-        Assert.Equal(80, imgEl.X);
+        Assert.Equal(80 + template.Page.Margin.Left, imgEl.X);
     }
 
     // ============== 页面尺寸 ==============
@@ -297,6 +297,59 @@ public class ReportRendererBoundaryTests
         var result = await _renderer.RenderAsync(template, dataSources);
 
         Assert.NotNull(result.Pages[0]);
+    }
+
+    // ============== 页面边距 ==============
+
+    [Fact]
+    public async Task RenderAsync_PageMargin_OffsetsContentToPageCoordinates()
+    {
+        var template = new ReportTemplate();
+        template.Page = new PageInfo { Width = 210, Height = 297, Margin = new Margin { Top = 15, Bottom = 15, Left = 20, Right = 20 } };
+        var band = new Band { Type = BandType.Header, Height = 30 };
+        band.Elements.Add(new TextElement { Text = "Hello", X = 0, Y = 0, Width = 50, Height = 10 });
+        template.Bands.Add(band);
+
+        var result = await _renderer.RenderAsync(template, new Dictionary<string, List<Dictionary<string, object>>>());
+
+        var textEl = result.Pages[0].Elements.Find(e => e is RenderedTextElement);
+        Assert.NotNull(textEl);
+        Assert.Equal(20, textEl!.X);
+        Assert.Equal(15, textEl.Y);
+    }
+
+    [Fact]
+    public async Task RenderAsync_ZeroMargin_KeepsTemplateCoordinates()
+    {
+        var template = new ReportTemplate();
+        template.Page = new PageInfo { Width = 210, Height = 297, Margin = new Margin { Top = 0, Bottom = 0, Left = 0, Right = 0 } };
+        var band = new Band { Type = BandType.Header, Height = 30 };
+        band.Elements.Add(new TextElement { Text = "Hello", X = 3, Y = 4, Width = 50, Height = 10 });
+        template.Bands.Add(band);
+
+        var result = await _renderer.RenderAsync(template, new Dictionary<string, List<Dictionary<string, object>>>());
+
+        var textEl = result.Pages[0].Elements.Find(e => e is RenderedTextElement);
+        Assert.NotNull(textEl);
+        Assert.Equal(3, textEl!.X);
+        Assert.Equal(4, textEl.Y);
+    }
+
+    [Fact]
+    public async Task RenderAsync_FooterBand_SitsAboveBottomMargin()
+    {
+        var template = new ReportTemplate();
+        template.Page = new PageInfo { Width = 210, Height = 297, Margin = new Margin { Top = 10, Bottom = 25, Left = 10, Right = 10 } };
+        var footer = new Band { Type = BandType.Footer, Height = 12 };
+        footer.Elements.Add(new TextElement { Text = "F", X = 0, Y = 0, Width = 50, Height = 10 });
+        template.Bands.Add(new Band { Type = BandType.Header, Height = 20 });
+        template.Bands.Add(footer);
+
+        var result = await _renderer.RenderAsync(template, new Dictionary<string, List<Dictionary<string, object>>>());
+
+        var footerEl = result.Pages[0].Elements.Find(e => e is RenderedTextElement);
+        Assert.NotNull(footerEl);
+        Assert.Equal(297 - 25 - 12, footerEl!.Y);
     }
 
     // ============== 多数据源 ==============

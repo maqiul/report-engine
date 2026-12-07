@@ -201,9 +201,9 @@ export function buildChartConfig(el: any, data: Record<string, any[]>): any {
   return { title: el.title || '', cats, series, chartType: el.chartType }
 }
 
-function buildItem(el: any, row: any, ds: string, bandTop: number, u: number, data: Record<string, any[]>, withStyle: boolean): RenderedItem {
+function buildItem(el: any, row: any, ds: string, bandTop: number, u: number, data: Record<string, any[]>, withStyle: boolean, marginLeftPx: number): RenderedItem {
   const box: RenderedBox = {
-    left: (Number(el.x || 0) * u) + 'px',
+    left: (Number(el.x || 0) * u + marginLeftPx) + 'px',
     top: (bandTop + Number(el.y || 0) * u) + 'px',
     width: (Number(el.width || 10) * u) + 'px',
     height: (Number(el.height || 5) * u) + 'px',
@@ -311,14 +311,17 @@ export function renderTemplate(template: any, data: Record<string, any[]> = {}, 
   const withStyle = opts.withStyle !== false
   const u = MM_TO_PX * zoom
   const bands = template?.bands || []
+  const margin = template?.page?.margin || {}
+  // 内容区原点 = 页面左上角 + 边距（与 .NET / Java 落页平移一致）
+  const marginLeftPx = Number(margin.left || 0) * u
   const out: RenderedBand[] = []
-  let offset = 0
+  let offset = Number(margin.top || 0) * u
   for (const band of bands) {
     const bh = Number(band.height || 0) * u
     const rowsData = data?.[band.dataSource] || []
     const rows: any[] = band.type === 'detail' ? (rowsData.length ? rowsData : [{}]) : [null]
     for (const row of rows) {
-      const els = (band.elements || []).map((el: any) => buildItem(el, row, band.dataSource, offset, u, data, withStyle))
+      const els = (band.elements || []).map((el: any) => buildItem(el, row, band.dataSource, offset, u, data, withStyle, marginLeftPx))
       out.push({ top: offset, height: bh, els })
       offset += bh
     }

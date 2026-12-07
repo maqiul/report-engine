@@ -386,7 +386,23 @@ public class ReportRenderer
 
         renderedReport.Pages.Add(currentPage);
 
-        // --- 6. 回填总页数 ---
+        // --- 6. 应用页面边距 ---
+        // 上面的布局在内容区坐标系（原点 = 内容区左上角）里计算，
+        // 落页时整体平移到页面坐标系，保证上/左边距生效、下/右边距由 availableHeight 保证。
+        double marginLeft = template.Page.Margin.Left;
+        double marginTop = template.Page.Margin.Top;
+        if (marginLeft != 0 || marginTop != 0)
+        {
+            foreach (var page in renderedReport.Pages)
+            {
+                for (int i = 0; i < page.Elements.Count; i++)
+                {
+                    page.Elements[i] = OffsetElement(page.Elements[i], marginLeft, marginTop);
+                }
+            }
+        }
+
+        // --- 7. 回填总页数 ---
         context.TotalPages = renderedReport.Pages.Count;
         for (int i = 0; i < renderedReport.Pages.Count; i++)
         {

@@ -52,9 +52,10 @@ public class ElementRenderingTests
             X = 10, Y = 5, Width = 50, Height = 0,
             LineWidth = 2, Direction = LineDirection.Horizontal, LineColor = "#FF0000",
         };
-        var result = await NewRenderer().RenderAsync(MakeTemplate(line), OneRow());
+        var template = MakeTemplate(line);
+        var result = await NewRenderer().RenderAsync(template, OneRow());
         var rendered = result.Pages[0].Elements.OfType<RenderedLineElement>().Single();
-        Assert.Equal(10, rendered.X, 1);
+        Assert.Equal(10 + template.Page.Margin.Left, rendered.X, 1);
         Assert.Equal(50, rendered.Width, 1);
         Assert.Equal(2, rendered.LineWidth);
         Assert.Equal("#FF0000", rendered.LineColor);

@@ -35,16 +35,24 @@ public class ReportRenderer {
             
             double pageWidth = 210;
             double pageHeight = 297;
+            double marginTop = 0;
+            double marginLeft = 0;
             if (template.has("page")) {
                 JsonNode page = template.get("page");
                 if (page.has("width")) pageWidth = page.get("width").asDouble();
                 if (page.has("height")) pageHeight = page.get("height").asDouble();
+                if (page.has("margin")) {
+                    JsonNode margin = page.get("margin");
+                    if (margin.has("top")) marginTop = margin.get("top").asDouble();
+                    if (margin.has("left")) marginLeft = margin.get("left").asDouble();
+                }
             }
             
             Map<String, List<Map<String, Object>>> data = request.getData();
             
             List<RenderedElementInfo> allElements = new ArrayList<>();
-            double currentY = 0;
+            // 内容区原点 = 页面左上角 + 边距（与 .NET ReportRenderer 落页平移一致）
+            double currentY = marginTop;
             int totalPages = 1;
             
             if (template.has("bands")) {
@@ -61,7 +69,7 @@ public class ReportRenderer {
                             Map<String, Object> row = rows.get(i);
                             if (band.has("elements")) {
                                 for (JsonNode element : band.get("elements")) {
-                                    RenderedElementInfo el = renderElement(element, row, currentY, 1, totalPages);
+                                    RenderedElementInfo el = renderElement(element, row, currentY, 1, totalPages, marginLeft);
                                     if (el != null) {
                                         allElements.add(el);
                                     }
@@ -72,7 +80,7 @@ public class ReportRenderer {
                     } else if (!"pageFooter".equals(bandType)) {
                         if (band.has("elements")) {
                             for (JsonNode element : band.get("elements")) {
-                                RenderedElementInfo el = renderElement(element, null, currentY, 1, totalPages);
+                                RenderedElementInfo el = renderElement(element, null, currentY, 1, totalPages, marginLeft);
                                 if (el != null) {
                                     allElements.add(el);
                                 }
@@ -131,12 +139,12 @@ public class ReportRenderer {
      * 渲染单个元素
      */
     private RenderedElementInfo renderElement(JsonNode element, Map<String, Object> rowData, 
-                                               double offsetY, int currentPage, int totalPages) {
+                                               double offsetY, int currentPage, int totalPages, double marginLeft) {
         String type = element.has("type") ? element.get("type").asText() : "text";
         
         RenderedElementInfo el = new RenderedElementInfo();
         el.setType(type);
-        el.setX(element.has("x") ? element.get("x").asDouble() : 0);
+        el.setX((element.has("x") ? element.get("x").asDouble() : 0) + marginLeft);
         el.setY((element.has("y") ? element.get("y").asDouble() : 0) + offsetY);
         el.setWidth(element.has("width") ? element.get("width").asDouble() : 100);
         el.setHeight(element.has("height") ? element.get("height").asDouble() : 10);
