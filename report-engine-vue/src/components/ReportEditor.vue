@@ -32,6 +32,7 @@
       <button class="tbtn" @click="zoomIn" title="放大">🔍+</button>
       <button class="tbtn" @click="zoomFit" title="适合">⤢</button>
       <button class="tbtn" :class="{ on: showGrid }" @click="showGrid = !showGrid" title="网格开关">▦ 网格</button>
+      <button class="tbtn" @click="clearSelection" title="页面设置（纸张 / 方向 / 边距）">📐 页面</button>
       <span class="sep"></span>
       <button class="tbtn" :disabled="histIdx <= 0" @click="undo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
       <button class="tbtn" :disabled="histIdx >= history.length - 1" @click="redo" title="重做 (Ctrl+Y)">↷ 重做</button>
@@ -83,6 +84,7 @@
           @selectBand="(i: number) => (selectedBandIdx = i)"
           @selectElement="(bi: number, ei: number) => { selectedBandIdx = bi; selectedElementIdx = ei }"
           @selectionChange="onSelectionChange"
+          @canvasClick="clearSelection"
           @update="commit"
         />
       </div>
@@ -95,7 +97,7 @@
           @delete="handleDeleteCurrent"
           @update="commit"
         />
-        <div v-else class="no-sel">选择一个元素以编辑属性</div>
+        <PagePanel v-else :template="templateObj" @update="commit" />
       </div>
     </div>
 
@@ -132,6 +134,7 @@ import PreviewCanvas from './editor/PreviewCanvas.vue'
 import Toolbox from './editor/Toolbox.vue'
 import BandTree from './editor/BandTree.vue'
 import PropertyPanel from './editor/PropertyPanel.vue'
+import PagePanel from './editor/PagePanel.vue'
 import TemplateEditor from './editor/TemplateEditor.vue'
 import { findTypeDef, type ElementKind } from './editor/elementTypes'
 
@@ -258,6 +261,12 @@ const selection = ref<Array<[number, number]>>([])
 
 function onSelectionChange(keys: Array<[number, number]>) {
   selection.value = keys
+}
+
+// 取消元素选中 → 右侧回到页面设置
+function clearSelection() {
+  selectedElementIdx.value = -1
+  selection.value = []
 }
 
 const currentElement = computed(() =>
@@ -597,7 +606,6 @@ function onFormatPaint(bi: number, ei: number) {
 .visual-left { background: #252526; border-right: 1px solid #2d2d2d; overflow-y: auto; }
 .visual-center { background: #1e1e1e; overflow: auto; }
 .visual-right { background: #252526; border-left: 1px solid #2d2d2d; overflow-y: auto; }
-.no-sel { color: #6a6a6a; font-size: 12px; padding: 24px 12px; text-align: center; }
 .preview-pane { background: #fff; display: flex; }
 .pv-side { width: 300px; flex-shrink: 0; background: #252526; border-right: 1px solid #2d2d2d; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .pv-title { color: #cccccc; font-size: 12px; display: flex; align-items: center; gap: 6px; }

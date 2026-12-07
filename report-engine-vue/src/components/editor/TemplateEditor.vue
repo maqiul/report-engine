@@ -716,6 +716,10 @@ function onDocMouseDown(e: MouseEvent) {
   closeCtxMenu()
 }
 watch(() => [props.template, props.zoom, props.selectedElementIndex], () => nextTick(renderWidgets))
+// 外部取消选中（如点"页面"按钮）时，画布内部多选集同步清空
+watch(() => props.selectedElementIndex, (v) => {
+  if (Number(v) < 0) { selectedKeys.value = []; lastAnchor.value = null }
+})
 
 // ===== 吸附（拖动时靠近其他元素/页边距自动对齐 + 黄色辅助线）=====
 const guides = ref<Array<{ type: 'v' | 'h'; pos: number }>>([])

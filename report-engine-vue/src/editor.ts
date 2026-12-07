@@ -5,6 +5,20 @@ export { default as PropertyPanel } from './components/editor/PropertyPanel.vue'
 export { default as TemplateEditor } from './components/editor/TemplateEditor.vue'
 export { default as PreviewCanvas } from './components/editor/PreviewCanvas.vue'
 export { default as BandTree } from './components/editor/BandTree.vue'
+export { default as PagePanel } from './components/editor/PagePanel.vue'
+
+export {
+  PAPER_PRESETS,
+  CUSTOM_PAPER,
+  DEFAULT_MARGIN,
+  ensurePage,
+  detectPaperPreset,
+  applyPaperPreset,
+  currentOrientation,
+  setOrientation
+} from './components/editor/pageSettings'
+
+export type { PaperPreset, Orientation } from './components/editor/pageSettings'
 
 export {
   ELEMENT_TYPES,

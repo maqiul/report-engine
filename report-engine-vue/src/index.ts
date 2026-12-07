@@ -61,6 +61,15 @@ export {
   TemplateEditor,
   PreviewCanvas,
   BandTree,
+  PagePanel,
+  PAPER_PRESETS,
+  CUSTOM_PAPER,
+  DEFAULT_MARGIN,
+  ensurePage,
+  detectPaperPreset,
+  applyPaperPreset,
+  currentOrientation,
+  setOrientation,
   ELEMENT_TYPES,
   findTypeDef,
   textBoxType,
@@ -74,7 +83,7 @@ export {
   FORMATS
 } from './editor'
 
-export type { ElementKind, ElementTypeDef } from './editor'
+export type { ElementKind, ElementTypeDef, PaperPreset, Orientation } from './editor'
 
 // ===== 纯前端渲染核心（可独立用于一致性校验/服务端渲染）=====
 // renderBatch：批量预览（mail-merge）——同一模板 + 多份完整数据 → 每份一个独立文档
