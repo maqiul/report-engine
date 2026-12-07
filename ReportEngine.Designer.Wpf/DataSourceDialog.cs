@@ -1,3 +1,4 @@
+using ReportIcons = ReportEngine.Viewer.Wpf.ReportIcons;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -98,7 +99,7 @@ public static class DataSourceDialog
             Margin = new Thickness(0, 6, 0, 0),
         };
         var btnAddField = new Button { Content = "+ 添加", Width = 60, Height = 26, Margin = new Thickness(0, 0, 4, 0) };
-        var btnEditField = new Button { Content = "✎ 编辑", Width = 60, Height = 26, Margin = new Thickness(0, 0, 4, 0) };
+        var btnEditField = new Button { Content = ReportIcons.WithText("edit", "编辑"), Width = 60, Height = 26, Margin = new Thickness(0, 0, 4, 0) };
         var btnDelField = new Button { Content = "- 删除", Width = 60, Height = 26 };
         fieldBtnPanel.Children.Add(btnAddField);
         fieldBtnPanel.Children.Add(btnEditField);

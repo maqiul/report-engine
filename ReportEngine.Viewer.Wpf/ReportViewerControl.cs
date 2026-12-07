@@ -84,21 +84,21 @@ namespace ReportEngine.Viewer.Wpf
             _pageLabel = new TextBlock { Text = "0/0", Margin = new Thickness(8, 2, 8, 2) };
 
             // 文档切换条：仅批量模式可见，样式对齐前端 PreviewCanvas 的 ‹ i/N › 文档
-            _btnDocPrev = new Button { Content = "‹", ToolTip = "上一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
+            _btnDocPrev = new Button { Content = ReportIcons.Create("prev"), ToolTip = "上一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
             _btnDocPrev.Click += (_, __) => CurrentDocument--;
             _docLabel = new TextBlock { Text = "0/0 文档", Margin = new Thickness(6, 2, 6, 2), Visibility = Visibility.Collapsed };
-            _btnDocNext = new Button { Content = "›", ToolTip = "下一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
+            _btnDocNext = new Button { Content = ReportIcons.Create("next"), ToolTip = "下一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
             _btnDocNext.Click += (_, __) => CurrentDocument++;
             _docSep = new Separator { Visibility = Visibility.Collapsed };
 
             var toolbar = new ToolBar();
-            var btnFirst = new Button { Content = "⏮", ToolTip = "首页" }; btnFirst.Click += (_, __) => CurrentPage = 0;
-            var btnPrev = new Button { Content = "◀", ToolTip = "上一页" }; btnPrev.Click += (_, __) => CurrentPage--;
-            var btnNext = new Button { Content = "▶", ToolTip = "下一页" }; btnNext.Click += (_, __) => CurrentPage++;
-            var btnLast = new Button { Content = "⏭", ToolTip = "末页" }; btnLast.Click += (_, __) => { if (_report != null) CurrentPage = _report.Pages.Count - 1; };
-            var btnZoomIn = new Button { Content = "🔍+", ToolTip = "放大" }; btnZoomIn.Click += (_, __) => Zoom += 0.25;
-            var btnZoomOut = new Button { Content = "🔍-", ToolTip = "缩小" }; btnZoomOut.Click += (_, __) => Zoom -= 0.25;
-            var btnFit = new Button { Content = "适合宽度", ToolTip = "适合宽度" }; btnFit.Click += (_, __) => FitWidth();
+            var btnFirst = new Button { Content = ReportIcons.Create("first-page"), ToolTip = "首页" }; btnFirst.Click += (_, __) => CurrentPage = 0;
+            var btnPrev = new Button { Content = ReportIcons.Create("prev"), ToolTip = "上一页" }; btnPrev.Click += (_, __) => CurrentPage--;
+            var btnNext = new Button { Content = ReportIcons.Create("next"), ToolTip = "下一页" }; btnNext.Click += (_, __) => CurrentPage++;
+            var btnLast = new Button { Content = ReportIcons.Create("last-page"), ToolTip = "末页" }; btnLast.Click += (_, __) => { if (_report != null) CurrentPage = _report.Pages.Count - 1; };
+            var btnZoomIn = new Button { Content = ReportIcons.Create("zoom-in"), ToolTip = "放大" }; btnZoomIn.Click += (_, __) => Zoom += 0.25;
+            var btnZoomOut = new Button { Content = ReportIcons.Create("zoom-out"), ToolTip = "缩小" }; btnZoomOut.Click += (_, __) => Zoom -= 0.25;
+            var btnFit = new Button { Content = ReportIcons.WithText("fit-width", "适合宽度"), ToolTip = "适合宽度" }; btnFit.Click += (_, __) => FitWidth();
 
             toolbar.Items.Add(_btnDocPrev);
             toolbar.Items.Add(_docLabel);

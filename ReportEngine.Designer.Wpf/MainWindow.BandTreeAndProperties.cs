@@ -8,6 +8,7 @@ using ReportEngine.Core;
 using static ReportEngine.Designer.Wpf.BandStyle;
 using static ReportEngine.Designer.Wpf.ElementIcons;
 using static ReportEngine.Designer.Wpf.ElementFactory;
+using static ReportEngine.Designer.Wpf.TreeHeaderFactory;
 
 namespace ReportEngine.Designer.Wpf
 {
@@ -21,7 +22,7 @@ private void UpdateBandTree()
     {
         var node = new TreeViewItem
         {
-            Header = BandIcon(band.Type) + " " + Name(band.Type) + " (" + band.Height + "mm)",
+            Header = MakeTreeHeader(BandIcon(band.Type), Name(band.Type) + " (" + band.Height + "mm)", Brushes.Black, false),
             Tag = band,
             Foreground = Brushes.Black,
             IsExpanded = true,
@@ -35,8 +36,7 @@ private void UpdateBandTree()
         {
             string icon = ElementIcon(el);
             string elLabel = ElementTreeLabelBuilder.BuildLabel(el);
-            string lockIcon = el.Locked ? " 🔒" : "";
-            var child = new TreeViewItem { Header = icon + " " + elLabel + lockIcon, Tag = el, Foreground = el.Locked ? Brushes.Gray : Brushes.DimGray, HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center };
+            var child = new TreeViewItem { Header = MakeTreeHeader(icon, elLabel, el.Locked ? Brushes.Gray : Brushes.DimGray, el.Locked), Tag = el, Foreground = el.Locked ? Brushes.Gray : Brushes.DimGray, HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center };
             // 元素右键菜单
             child.ContextMenu = BuildElementTreeContextMenu(el, band);
             node.Items.Add(child);

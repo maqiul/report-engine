@@ -1,3 +1,4 @@
+using ReportIcons = ReportEngine.Viewer.Wpf.ReportIcons;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -55,14 +56,14 @@ internal static class RightPanelBuilder
         selectedObjLabel = new TextBlock { Text = "", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Brushes.Black, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         var objNameBar = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(230, 230, 230)), Height = 24 };
         var objIconPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 4, 0) };
-        objIconPanel.Children.Add(MakeSmallIconBtn("📎", "属性"));
-        objIconPanel.Children.Add(MakeSmallIconBtn("⚡", "事件"));
+        objIconPanel.Children.Add(MakeSmallIconBtn("properties", "属性"));
+        objIconPanel.Children.Add(MakeSmallIconBtn("events", "事件"));
         DockPanel.SetDock(objIconPanel, Dock.Left);
         objNameBar.Children.Add(objIconPanel);
         objNameBar.Children.Add(selectedObjLabel);
 
         // 重置按钮
-        var btnReset = new Button { Content = "↺ 重置", Width = 50, Height = 18, FontSize = 9, Margin = new Thickness(0, 0, 4, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        var btnReset = new Button { Content = ReportIcons.WithText("reset", "重置", 12, null, 9), Width = 50, Height = 18, FontSize = 9, Margin = new Thickness(0, 0, 4, 0), HorizontalAlignment = HorizontalAlignment.Right };
         btnReset.Click += (_, __) => onResetSelected();
         DockPanel.SetDock(btnReset, Dock.Right);
         objNameBar.Children.Add(btnReset);
@@ -81,8 +82,8 @@ internal static class RightPanelBuilder
         var propTitleRow = new DockPanel();
         // 排序/分类图标
         var sortIcons = new StackPanel { Orientation = Orientation.Horizontal };
-        sortIcons.Children.Add(MakeSmallIconBtn("≡", "分类视图"));
-        sortIcons.Children.Add(MakeSmallIconBtn("↕", "字母排序"));
+        sortIcons.Children.Add(MakeSmallIconBtn("category", "分类视图"));
+        sortIcons.Children.Add(MakeSmallIconBtn("sort", "字母排序"));
         DockPanel.SetDock(sortIcons, Dock.Left);
         propTitleRow.Children.Add(sortIcons);
         propTitleRow.Children.Add(new TextBlock { Text = "", FontSize = 10 });

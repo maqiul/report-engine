@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ReportIcons = ReportEngine.Viewer.Wpf.ReportIcons;
 using System.Windows.Shapes;
 using ReportEngine.Core;
 
@@ -524,7 +525,7 @@ internal sealed class CanvasRenderer
 
             if (el.Locked)
             {
-                var lockLabel = new TextBlock { Text = "🔒", FontSize = 10 * z, Foreground = Brushes.DimGray };
+                var lockLabel = ReportIcons.Create("lock", 10 * z, Brushes.DimGray);
                 Canvas.SetLeft(lockLabel, x + w - 12 * z);
                 Canvas.SetTop(lockLabel, y - 14 * z);
                 _canvas.Children.Add(lockLabel);

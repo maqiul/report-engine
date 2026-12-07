@@ -49,29 +49,29 @@ internal static class LeftToolBoxBuilder
 
         // 插入工具按钮
         var toolbox = new StackPanel { Margin = new Thickness(4) };
-        AddToolboxBtn(toolbox, "📝 静态框", onInsertText, "Text");
-        AddToolboxBtn(toolbox, "📊 字段框", onInsertFieldBox, "Field");
-        AddToolboxBtn(toolbox, "Σ 统计框", onInsertSummaryBox, "Summary");
-        AddToolboxBtn(toolbox, "@ 系统变量框", onInsertSysVarBox, "SysVar");
-        AddToolboxBtn(toolbox, "📏 线段", onInsertLine, "Line");
-        AddToolboxBtn(toolbox, "▬ 图形框", onInsertShape, "Shape");
-        AddToolboxBtn(toolbox, "🖼 图象框", onInsertImage, "Image");
-        AddToolboxBtn(toolbox, "▦ 条形码&二维码", onInsertBarcode, "Barcode");
-        AddToolboxBtn(toolbox, "▤ 表格", onInsertTable, "Table");
-        AddToolboxBtn(toolbox, "⊞ 交叉表", onInsertCrossTab, "CrossTab");
-        AddToolboxBtn(toolbox, "📈 图表", onInsertChart, "Chart");
-        AddToolboxBtn(toolbox, "📄 子报表", onInsertSubReport, "SubReport");
+        AddToolboxBtn(toolbox, "text", "静态框", onInsertText, "Text");
+        AddToolboxBtn(toolbox, "field", "字段框", onInsertFieldBox, "Field");
+        AddToolboxBtn(toolbox, "summary", "统计框", onInsertSummaryBox, "Summary");
+        AddToolboxBtn(toolbox, "sysvar", "系统变量框", onInsertSysVarBox, "SysVar");
+        AddToolboxBtn(toolbox, "line", "线段", onInsertLine, "Line");
+        AddToolboxBtn(toolbox, "shape", "图形框", onInsertShape, "Shape");
+        AddToolboxBtn(toolbox, "image", "图象框", onInsertImage, "Image");
+        AddToolboxBtn(toolbox, "barcode", "条形码&二维码", onInsertBarcode, "Barcode");
+        AddToolboxBtn(toolbox, "table", "表格", onInsertTable, "Table");
+        AddToolboxBtn(toolbox, "crosstab", "交叉表", onInsertCrossTab, "CrossTab");
+        AddToolboxBtn(toolbox, "chart", "图表", onInsertChart, "Chart");
+        AddToolboxBtn(toolbox, "subreport", "子报表", onInsertSubReport, "SubReport");
 
         // 区域插入
         toolbox.Children.Add(new Border { Height = 8 });
         toolbox.Children.Add(new TextBlock { Text = "插入区域", FontWeight = FontWeights.Bold, Foreground = Brushes.Black, Margin = new Thickness(0, 4, 0, 4), FontSize = 11 });
-        AddToolboxBtn(toolbox, "▤ 页眉", onAddHeader);
-        AddToolboxBtn(toolbox, "▤ 明细", onAddDetail);
-        AddToolboxBtn(toolbox, "▤ 页脚", onAddFooter);
-        AddToolboxBtn(toolbox, "▤ 分组头", onAddGroupHeader);
-        AddToolboxBtn(toolbox, "▤ 分组尾", onAddGroupFooter);
-        AddToolboxBtn(toolbox, "▤ 报表头", onAddReportHeader);
-        AddToolboxBtn(toolbox, "▤ 报表尾", onAddReportFooter);
+        AddToolboxBtn(toolbox, "band-header", "页眉", onAddHeader);
+        AddToolboxBtn(toolbox, "band-detail", "明细", onAddDetail);
+        AddToolboxBtn(toolbox, "band-footer", "页脚", onAddFooter);
+        AddToolboxBtn(toolbox, "band-group", "分组头", onAddGroupHeader);
+        AddToolboxBtn(toolbox, "band-group", "分组尾", onAddGroupFooter);
+        AddToolboxBtn(toolbox, "band-report", "报表头", onAddReportHeader);
+        AddToolboxBtn(toolbox, "band-report", "报表尾", onAddReportFooter);
 
         var toolScroll = new ScrollViewer { Content = toolbox, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         panel.Children.Add(toolScroll);

@@ -46,32 +46,32 @@ internal static class ToolBarBuilder
             Foreground = Brushes.Black,
             Band = 0,
         };
-        tb.Items.Add(MakeToolBtn(" 新建", onNew));
-        tb.Items.Add(MakeToolBtn("📂 打开", onOpen));
-        tb.Items.Add(MakeToolBtn("💾 保存", onSave));
+        tb.Items.Add(MakeToolBtn("new", "新建", onNew));
+        tb.Items.Add(MakeToolBtn("open", "打开", onOpen));
+        tb.Items.Add(MakeToolBtn("save", "保存", onSave));
         tb.Items.Add(new Separator());
-        undoBtn = MakeToolBtn("↩ 撤销", onUndo);
-        redoBtn = MakeToolBtn("↪ 重做", onRedo);
+        undoBtn = MakeToolBtn("undo", "撤销", onUndo);
+        redoBtn = MakeToolBtn("redo", "重做", onRedo);
         tb.Items.Add(undoBtn);
         tb.Items.Add(redoBtn);
         tb.Items.Add(new Separator());
-        cutBtn = MakeToolBtn("✂ 剪切", onCut);
-        copyBtn = MakeToolBtn("📋 复制", onCopy);
-        pasteBtn = MakeToolBtn("📌 粘贴", onPaste);
-        deleteBtn = MakeToolBtn("🗑 删除", onDelete);
+        cutBtn = MakeToolBtn("cut", "剪切", onCut);
+        copyBtn = MakeToolBtn("copy", "复制", onCopy);
+        pasteBtn = MakeToolBtn("paste", "粘贴", onPaste);
+        deleteBtn = MakeToolBtn("delete", "删除", onDelete);
         tb.Items.Add(cutBtn);
         tb.Items.Add(copyBtn);
         tb.Items.Add(pasteBtn);
         tb.Items.Add(deleteBtn);
         tb.Items.Add(new Separator());
-        tb.Items.Add(MakeToolBtn("🔍 页面设置", onPageSetup));
+        tb.Items.Add(MakeToolBtn("page-setup", "页面设置", onPageSetup));
         tb.Items.Add(new Separator());
-        tb.Items.Add(MakeToolBtn("📑 PDF", onExportPdf));
-        tb.Items.Add(MakeToolBtn("📊 Excel", onExportExcel));
+        tb.Items.Add(MakeToolBtn("pdf", "PDF", onExportPdf));
+        tb.Items.Add(MakeToolBtn("excel", "Excel", onExportExcel));
         tb.Items.Add(new Separator());
-        tb.Items.Add(MakeToolBtn("🔍+ 放大", onZoomIn));
-        tb.Items.Add(MakeToolBtn("🔍- 缩小", onZoomOut));
-        tb.Items.Add(MakeToolBtn("🔍 适合", onZoomFit));
+        tb.Items.Add(MakeToolBtn("zoom-in", "放大", onZoomIn));
+        tb.Items.Add(MakeToolBtn("zoom-out", "缩小", onZoomOut));
+        tb.Items.Add(MakeToolBtn("fit-width", "适合", onZoomFit));
         return tb;
     }
 }

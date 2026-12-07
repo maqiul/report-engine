@@ -1,3 +1,4 @@
+using ReportIcons = ReportEngine.Viewer.Wpf.ReportIcons;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -38,9 +39,10 @@ internal static class PropertyCardFactory
 
         // 标题行
         var title = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        title.Children.Add(ReportIcons.Create("check", 14, Brushes.DarkGreen));
         title.Children.Add(new TextBlock
         {
-            Text = "✅ 多联打印已启用",
+            Text = "多联打印已启用",
             FontWeight = FontWeights.Bold,
             Foreground = Brushes.DarkGreen,
             FontSize = 11
@@ -110,7 +112,7 @@ internal static class PropertyCardFactory
         // 切换按钮
         var dirToggleBtn = new Button
         {
-            Content = "⇄ 切换",
+            Content = ReportIcons.WithText("swap", "切换", 12, null, 9),
             Width = 50,
             Height = 18,
             FontSize = 9,
@@ -147,7 +149,7 @@ internal static class PropertyCardFactory
         // 修改按钮
         var muEditBtn = new Button
         {
-            Content = "⚙ 修改配置",
+            Content = ReportIcons.WithText("page-setup", "修改配置", 12, null, 10),
             Width = 100,
             Height = 24,
             Margin = new Thickness(0, 0, 0, 4),

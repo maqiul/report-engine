@@ -37,6 +37,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        BtnPrev.Content = ReportIcons.WithText("prev", "上一页");
+        BtnNext.Content = ReportIcons.WithText("next", "下一页");
+
         // 模板目录（运行时 = bin\Templates\）
         var templatesDir = Path.Combine(AppContext.BaseDirectory, "Templates");
         _resolver = new FileSystemTemplateResolver(templatesDir);

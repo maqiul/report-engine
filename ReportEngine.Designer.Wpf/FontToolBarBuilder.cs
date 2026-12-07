@@ -54,9 +54,9 @@ internal static class FontToolBarBuilder
         tb.Items.Add(MakeFmtBtn("I", FontWeights.Normal, onToggleItalic, true));
         tb.Items.Add(MakeFmtBtn("U", FontWeights.Normal, onToggleUnderline, false, true));
         tb.Items.Add(new Separator());
-        tb.Items.Add(MakeToolBtn("☰ 左", onAlignLeft));
-        tb.Items.Add(MakeToolBtn("☰ 中", onAlignCenter));
-        tb.Items.Add(MakeToolBtn("☰ 右", onAlignRight));
+        tb.Items.Add(MakeToolBtn("align-left", "左", onAlignLeft));
+        tb.Items.Add(MakeToolBtn("align-center", "中", onAlignCenter));
+        tb.Items.Add(MakeToolBtn("align-right", "右", onAlignRight));
 
         tray.ToolBars.Add(tb);
         return tray;

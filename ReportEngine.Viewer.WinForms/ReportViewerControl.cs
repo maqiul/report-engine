@@ -83,11 +83,11 @@ namespace ReportEngine.Viewer.WinForms
             _toolbar = new ToolStrip();
 
             // 文档切换条：仅批量模式可见，样式对齐前端 PreviewCanvas 的 ‹ i/N › 文档
-            _btnDocPrev = new ToolStripButton("‹") { ToolTipText = "上一个文档", Enabled = false, Visible = false };
+            _btnDocPrev = new ToolStripButton { Image = ReportIcons.Create("prev"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "上一个文档", Enabled = false, Visible = false };
             _btnDocPrev.Click += (_, __) => CurrentDocument--;
             _docLabel = new Label { Text = "0/0 文档", AutoSize = true, Visible = false };
             _docLabelHost = new ToolStripControlHost(_docLabel) { Visible = false };
-            _btnDocNext = new ToolStripButton("›") { ToolTipText = "下一个文档", Enabled = false, Visible = false };
+            _btnDocNext = new ToolStripButton { Image = ReportIcons.Create("next"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "下一个文档", Enabled = false, Visible = false };
             _btnDocNext.Click += (_, __) => CurrentDocument++;
             _docSep = new ToolStripSeparator { Visible = false };
             _toolbar.Items.Add(_btnDocPrev);
@@ -95,15 +95,15 @@ namespace ReportEngine.Viewer.WinForms
             _toolbar.Items.Add(_btnDocNext);
             _toolbar.Items.Add(_docSep);
 
-            var btnFirst = new ToolStripButton("⏮") { ToolTipText = "首页" };
+            var btnFirst = new ToolStripButton { Image = ReportIcons.Create("first-page"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "首页" };
             btnFirst.Click += (_, __) => CurrentPage = 0;
-            var btnPrev = new ToolStripButton("◀") { ToolTipText = "上一页" };
+            var btnPrev = new ToolStripButton { Image = ReportIcons.Create("prev"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "上一页" };
             btnPrev.Click += (_, __) => CurrentPage--;
             _pageLabel = new Label { Text = "0/0", AutoSize = true };
             var lblHost = new ToolStripControlHost(_pageLabel);
-            var btnNext = new ToolStripButton("▶") { ToolTipText = "下一页" };
+            var btnNext = new ToolStripButton { Image = ReportIcons.Create("next"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "下一页" };
             btnNext.Click += (_, __) => CurrentPage++;
-            var btnLast = new ToolStripButton("⏭") { ToolTipText = "末页" };
+            var btnLast = new ToolStripButton { Image = ReportIcons.Create("last-page"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "末页" };
             btnLast.Click += (_, __) => { if (_report != null) CurrentPage = _report.Pages.Count - 1; };
             _toolbar.Items.Add(btnFirst);
             _toolbar.Items.Add(btnPrev);
@@ -112,18 +112,18 @@ namespace ReportEngine.Viewer.WinForms
             _toolbar.Items.Add(btnLast);
             _toolbar.Items.Add(new ToolStripSeparator());
 
-            var btnZoomIn = new ToolStripButton("🔍+") { ToolTipText = "放大" };
+            var btnZoomIn = new ToolStripButton { Image = ReportIcons.Create("zoom-in"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "放大" };
             btnZoomIn.Click += (_, __) => Zoom += 0.25f;
-            var btnZoomOut = new ToolStripButton("🔍-") { ToolTipText = "缩小" };
+            var btnZoomOut = new ToolStripButton { Image = ReportIcons.Create("zoom-out"), DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "缩小" };
             btnZoomOut.Click += (_, __) => Zoom -= 0.25f;
-            var btnFit = new ToolStripButton("适合") { ToolTipText = "适合宽度" };
+            var btnFit = new ToolStripButton("适合") { Image = ReportIcons.Create("fit-width"), ToolTipText = "适合宽度" };
             btnFit.Click += (_, __) => FitWidth();
             _toolbar.Items.Add(btnZoomOut);
             _toolbar.Items.Add(btnZoomIn);
             _toolbar.Items.Add(btnFit);
             _toolbar.Items.Add(new ToolStripSeparator());
 
-            var btnPrint = new ToolStripButton("🖨 打印") { ToolTipText = "打印" };
+            var btnPrint = new ToolStripButton("打印") { Image = ReportIcons.Create("print"), ToolTipText = "打印" };
             btnPrint.Click += (_, __) => PrintReport();
             _toolbar.Items.Add(btnPrint);
 

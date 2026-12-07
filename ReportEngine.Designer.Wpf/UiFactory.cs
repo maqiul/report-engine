@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ReportIcons = ReportEngine.Viewer.Wpf.ReportIcons;
 
 namespace ReportEngine.Designer.Wpf;
 
@@ -12,12 +13,12 @@ namespace ReportEngine.Designer.Wpf;
 /// </summary>
 internal static class UiFactory
 {
-    /// <summary>工具栏按钮：透明背景 + 自定义 disabled 样式</summary>
-    public static Button MakeToolBtn(string text, Action onClick)
+    /// <summary>工具栏按钮：线性图标 + 文字，透明背景 + 自定义 disabled 样式</summary>
+    public static Button MakeToolBtn(string icon, string text, Action onClick)
     {
         var btn = new Button
         {
-            Content = text,
+            Content = ReportIcons.WithText(icon, text),
             Padding = new Thickness(6, 3, 6, 3),
             Background = Brushes.Transparent,
             Foreground = Brushes.Black,
@@ -80,11 +81,11 @@ internal static class UiFactory
     }
 
     /// <summary>工具箱按钮：左侧对齐 + 可选拖拽类型</summary>
-    public static void AddToolboxBtn(StackPanel sp, string text, Action onClick, string? dragType = null)
+    public static void AddToolboxBtn(StackPanel sp, string icon, string text, Action onClick, string? dragType = null)
     {
         var btn = new Button
         {
-            Content = text,
+            Content = ReportIcons.WithText(icon, text),
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(8, 4, 8, 4),
             Background = Brushes.Transparent,
@@ -102,7 +103,7 @@ internal static class UiFactory
     {
         return new Button
         {
-            Content = new TextBlock { Text = icon, FontSize = 12 },
+            Content = ReportIcons.Create(icon, 14),
             Width = 22,
             Height = 20,
             Padding = new Thickness(0),
