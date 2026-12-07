@@ -88,4 +88,22 @@ public class WpfViewerBatchTest
         viewer.CurrentDocument = 1;
         Assert.Equal(0, viewer.CurrentDocument);
     }
+
+    [StaFact]
+    public void DocBar_NextPrev_Buttons_Click_Changes_Document()
+    {
+        var viewer = new ReportViewerControl();
+        viewer.SetReports(new List<RenderedReport> { MakeDoc(1), MakeDoc(1), MakeDoc(1) });
+
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var next = (System.Windows.Controls.Button)typeof(ReportViewerControl).GetField("_btnDocNext", flags)!.GetValue(viewer)!;
+        var prev = (System.Windows.Controls.Button)typeof(ReportViewerControl).GetField("_btnDocPrev", flags)!.GetValue(viewer)!;
+
+        next.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Assert.Equal(1, viewer.CurrentDocument);
+        next.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Assert.Equal(2, viewer.CurrentDocument);
+        prev.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Assert.Equal(1, viewer.CurrentDocument);
+    }
 }

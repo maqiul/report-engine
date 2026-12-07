@@ -420,6 +420,8 @@ public partial class MainWindow : Window
 
     private void SliderZoom_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        // XAML 解析阶段 Minimum 强制 coerce 会先触发本处理器，此时 Viewer 尚未接线
+        if (Viewer == null) return;
         Viewer.Zoom = e.NewValue;
         TxtZoom.Text = $"{e.NewValue * 100:0}%";
     }

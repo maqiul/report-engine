@@ -88,6 +88,7 @@ namespace ReportEngine.Viewer.Wpf
             _btnDocPrev.Click += (_, __) => CurrentDocument--;
             _docLabel = new TextBlock { Text = "0/0 文档", Margin = new Thickness(6, 2, 6, 2), Visibility = Visibility.Collapsed };
             _btnDocNext = new Button { Content = "›", ToolTip = "下一个文档", IsEnabled = false, Visibility = Visibility.Collapsed };
+            _btnDocNext.Click += (_, __) => CurrentDocument++;
             _docSep = new Separator { Visibility = Visibility.Collapsed };
 
             var toolbar = new ToolBar();
