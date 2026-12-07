@@ -5,8 +5,13 @@
     <TargetFrameworks>net462;net8.0-windows</TargetFrameworks>
     <RootNamespace>ReportEngine.Designer.Wpf</RootNamespace>
     <AssemblyName>ReportDesignerWpf</AssemblyName>
+    <ApplicationIcon>Assets\report-engine.ico</ApplicationIcon>
     <UseWPF Condition="'$(TargetFramework)' == 'net8.0-windows'">true</UseWPF>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Assets\report-engine.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ReportEngine.Core\ReportEngine.Core.csproj" />

@@ -17,6 +17,7 @@ namespace ReportEngine.Designer.Wpf
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowState = WindowState.Normal;
             Background = new SolidColorBrush(Color.FromRgb(240, 240, 240));
+            Icon = LoadAppIcon();
 
             _canvas = new Canvas { Background = Brushes.Transparent, ClipToBounds = true, AllowDrop = true };
             _canvas.MouseLeftButtonDown += OnCanvasMouseDown;
@@ -78,6 +79,14 @@ namespace ReportEngine.Designer.Wpf
             SetupAutoSave();
             NewTemplate();
             CheckAutoSaveRecovery();
+        }
+
+        /// <summary>窗口/任务栏图标：读取随 EXE 输出的多帧 ICO（与 EXE 内嵌图标同一文件）。</summary>
+        private static ImageSource? LoadAppIcon()
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "report-engine.ico");
+            if (!System.IO.File.Exists(path)) return null;
+            return System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(path));
         }
     }
 }

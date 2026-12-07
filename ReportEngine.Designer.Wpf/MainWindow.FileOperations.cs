@@ -21,6 +21,31 @@ private void NewTemplate()
     RefreshUI();
 }
 
+/// <summary>命令行直接打开模板文件（不弹对话框）。</summary>
+public bool OpenTemplateFile(string path)
+{
+    try
+    {
+        var template = _parser.Parse(System.IO.File.ReadAllText(path));
+        _template = template;
+        _currentFilePath = path;
+        _dirty = false;
+        _undoStack.Clear();
+        _redoStack.Clear();
+        _selectedElement = null;
+        _selectedBand = null;
+        RefreshUI();
+        _statusText.Text = "已打开: " + System.IO.Path.GetFileName(path);
+        AddRecentFile(path);
+        return true;
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show("打开失败: " + ex.Message, "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        return false;
+    }
+}
+
 private void OpenTemplate()
 {
     TemplateFileOpener.Open(_parser, ConfirmDiscard, (path, template) =>
